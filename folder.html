@@ -197,6 +197,11 @@
   .mail-link{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:12px;padding:10px 8px;font-weight:700;font-size:.92rem;text-decoration:none;min-height:48px;text-align:center}
   .mail-link:hover{border-color:var(--gold)}
   .storage-note{margin-top:16px;background:var(--amber-bg);color:var(--amber);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600}
+  .press-wrap{margin:18px auto 2px;max-width:560px;text-align:center}
+  .press-btn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:74px;border:none;border-radius:999px;background:var(--gold);color:#231a04;font-size:1.4rem;font-weight:800;letter-spacing:.03em;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.35);padding:14px 22px;font-family:inherit}
+  .press-btn:active{transform:scale(.99)}
+  .press-btn .press-sub{display:block;font-size:.88rem;font-weight:600;letter-spacing:0;margin-top:2px}
+  .press-note{margin:8px 0 0;font-size:.9rem;color:#aebdd6}
   footer{margin-top:28px;color:var(--muted);font-size:.9rem;text-align:center}
   footer .brand-line{font-size:.95rem}
   footer .brand-line a{font-weight:700}
@@ -226,37 +231,37 @@
         <label class="btn btn-ghost" for="importFile" style="cursor:pointer">Import wallet file</label>
         <input class="hidden" type="file" id="importFile" accept="application/json,.json">
       </div>
+      <div class="press-wrap">
+        <button class="press-btn" id="pressBtn" type="button" aria-pressed="false"><span aria-hidden="true" style="font-size:1.7rem;line-height:1">▶</span><span>PRESS<span class="press-sub" id="pressSub">Hear Timothy explain the wallet — in his own voice</span></span></button>
+        <p class="press-note">Press it and listen — or just read on. Everything below explains it in writing too.</p>
+      </div>
       <p style="margin:14px 0 0;font-size:.92rem;color:#aebdd6">Take a photo of an insurance card or declarations page and the wallet reads the company, policy number, and dates off it for you — then links straight to that company's website on the card. Check what it filled in before you save. To move the wallet to another phone, tap <strong style="color:#fff">Email my wallet to me</strong> — the email to yourself carries a <strong style="color:#fff">one-tap import link</strong>: open that email on the other phone, tap the link, and the wallet loads right into the app. No file to hunt for.</p>
     </div>
   </div>
 
-  <section class="panel" aria-labelledby="voiceH" style="margin-top:16px">
-    <h2 id="voiceH">🎧 New here? Hear how it works</h2>
-    <p>Timothy walks you through the wallet in his own voice — three short clips. Tap one to listen.</p>
-    <div class="card-actions" style="margin-top:10px">
-      <button class="btn btn-outline btn-sm" type="button" data-voice="wallet-welcome.mp3" aria-pressed="false">▶ <span class="v-label">Welcome</span></button>
-      <button class="btn btn-outline btn-sm" type="button" data-voice="wallet-tour.mp3" aria-pressed="false">▶ <span class="v-label">What you can do</span></button>
-      <button class="btn btn-outline btn-sm" type="button" data-voice="wallet-privacy.mp3" aria-pressed="false">▶ <span class="v-label">Your privacy</span></button>
-    </div>
-  </section>
   <script>
   (function(){
-    var current = null, currentBtn = null;
-    function resetBtn(btn){ btn.setAttribute('aria-pressed','false'); btn.querySelector('.v-label').textContent = btn.getAttribute('data-label'); }
-    document.querySelectorAll('[data-voice]').forEach(function(btn){
-      btn.setAttribute('data-label', btn.querySelector('.v-label').textContent);
-      var audio = new Audio();
-      audio.preload = 'none';
-      audio.src = btn.getAttribute('data-voice');
-      audio.addEventListener('ended', function(){ if(currentBtn === btn){ current = null; currentBtn = null; } resetBtn(btn); });
-      btn.addEventListener('click', function(){
-        if(!audio.paused){ audio.pause(); resetBtn(btn); if(current === audio){ current = null; currentBtn = null; } return; }
-        if(current && current !== audio){ current.pause(); current.currentTime = 0; if(currentBtn) resetBtn(currentBtn); }
-        audio.play();
-        current = audio; currentBtn = btn;
-        btn.setAttribute('aria-pressed','true');
-        btn.querySelector('.v-label').textContent = 'Pause';
-      });
+    var clips = ['wallet-welcome.mp3','wallet-tour.mp3','wallet-privacy.mp3'];
+    var btn = document.getElementById('pressBtn');
+    var sub = document.getElementById('pressSub');
+    if(!btn || !sub) return;
+    var idx = 0, playing = false, started = false;
+    var audio = new Audio();
+    audio.preload = 'none';
+    function setLabel(){
+      btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      sub.textContent = playing ? 'Playing — tap again to pause' : 'Hear Timothy explain the wallet — in his own voice';
+    }
+    audio.addEventListener('ended', function(){
+      idx++;
+      if(idx < clips.length){ audio.src = clips[idx]; audio.play(); }
+      else { idx = 0; started = false; playing = false; setLabel(); }
+    });
+    btn.addEventListener('click', function(){
+      if(playing){ audio.pause(); playing = false; setLabel(); return; }
+      if(!started){ audio.src = clips[idx]; started = true; }
+      audio.play();
+      playing = true; setLabel();
     });
   })();
   </script>
@@ -275,11 +280,9 @@
       <option value="type">Sort: Type</option>
     </select>
   </div>
-  <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
-
   <div class="section-head" style="margin-bottom:8px">
     <h2>Every slot in the wallet</h2>
-    <p>Tap a slot to add that card — photo, account number &amp; servicing company together</p>
+    <p>Tap the category below that you want to save to your wallet</p>
   </div>
   <div class="slots" aria-label="Wallet slots">
     <button class="slot" type="button" data-quick="Auto"><span class="icon" aria-hidden="true">🚗</span><span><b>Auto insurance + registration</b><span>Insurance card &amp; registration photo, plate, VIN and policy no. Card links to your insurer and to PennDOT for renewal.</span></span><span class="slot-add">Add +</span></button>
@@ -290,7 +293,9 @@
     <button class="slot" type="button" data-quick="Life"><span class="icon" aria-hidden="true">🛡️</span><span><b>Life insurance</b><span>Policy photo / page, policy no. and beneficiary note. Card links to the life company and its claims phone.</span></span><span class="slot-add">Add +</span></button>
     <button class="slot" type="button" data-quick="Gym"><span class="icon" aria-hidden="true">🏋️</span><span><b>Gym membership</b><span>Membership card photo and member / account no. Card links to the gym to manage billing and freezes.</span></span><span class="slot-add">Add +</span></button>
     <button class="slot" type="button" data-quick="Registration"><span class="icon" aria-hidden="true">🪪</span><span><b>Vehicle registration</b><span>Registration card photo, plate, title no. and expiration. Renewal happens on PennDOT's official site — one tap from the card.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="License"><span class="icon" aria-hidden="true">🆔</span><span><b>Driver's license</b><span>Photo of the license — front, and the back too if you want it — plus the license number and expiration, here for the days the plastic is left at home. Card links to PennDOT to renew or replace it.</span></span><span class="slot-add">Add +</span></button>
     <button class="slot" type="button" data-quick="Business"><span class="icon" aria-hidden="true">🏢</span><span><b>Business insurance</b><span>Policy photo / dec page, policy no. and certificate notes. Card links to the carrier for certificates &amp; claims.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Tickets"><span class="icon" aria-hidden="true">🎟️</span><span><b>Event tickets</b><span>Movie, concert, game — photograph the whole ticket with the barcode or QR code in the picture, plus the event, date and seat. Pull it up at the door and they scan it right off your phone.</span></span><span class="slot-add">Add +</span></button>
   </div>
 
   <div class="section-head">
@@ -308,6 +313,7 @@
     <div class="quick">
       <button class="btn btn-navy btn-sm" data-quick="Auto" type="button">🚗 Add auto</button>
       <button class="btn btn-outline btn-sm" data-quick="Registration" type="button">🪪 Add registration</button>
+      <button class="btn btn-outline btn-sm" data-quick="License" type="button">🆔 Add license</button>
       <button class="btn btn-outline btn-sm" data-quick="Home" type="button">🏠 Add home</button>
       <button class="btn btn-outline btn-sm" data-quick="Health" type="button">🩺 Add health</button>
       <button class="btn btn-outline btn-sm" data-quick="Dental" type="button">🦷 Add dental</button>
@@ -315,6 +321,7 @@
       <button class="btn btn-outline btn-sm" data-quick="Life" type="button">🛡️ Add life</button>
       <button class="btn btn-outline btn-sm" data-quick="Gym" type="button">🏋️ Add gym</button>
       <button class="btn btn-outline btn-sm" data-quick="Business" type="button">🏢 Add business</button>
+      <button class="btn btn-outline btn-sm" data-quick="Tickets" type="button">🎟️ Add tickets</button>
     </div>
   </div>
 
@@ -429,6 +436,7 @@
         <select id="fType" required>
           <option value="Auto">Auto insurance</option>
           <option value="Registration">Vehicle registration</option>
+          <option value="License">Driver's license</option>
           <option value="Home">Home insurance</option>
           <option value="Renters">Renters</option>
           <option value="Life">Life insurance</option>
@@ -440,6 +448,7 @@
           <option value="Umbrella">Umbrella</option>
           <option value="Flood">Flood</option>
           <option value="Pet">Pet</option>
+          <option value="Tickets">Event tickets</option>
           <option value="Other">Other</option>
         </select>
       </label>
@@ -554,6 +563,7 @@
     {id:"All", icon:"🗂️"},
     {id:"Auto", icon:"🚗"},
     {id:"Registration", icon:"🪪"},
+    {id:"License", icon:"🆔"},
     {id:"Home", icon:"🏠"},
     {id:"Renters", icon:"🔑"},
     {id:"Life", icon:"🛡️"},
@@ -565,13 +575,15 @@
     {id:"Umbrella", icon:"☂️"},
     {id:"Flood", icon:"🌊"},
     {id:"Pet", icon:"🐾"},
+    {id:"Tickets", icon:"🎟️"},
     {id:"Other", icon:"📄"}
   ];
-  var TYPE_LABEL = {Auto:"Auto insurance", Registration:"Vehicle registration", Home:"Home insurance", Renters:"Renters insurance", Life:"Life insurance", Health:"Health insurance", Dental:"Dental", Prescription:"Prescriptions (Rx)", Gym:"Gym membership", Business:"Business insurance", Umbrella:"Umbrella insurance", Flood:"Flood insurance", Pet:"Pet insurance", Other:"Card"};
+  var TYPE_LABEL = {Auto:"Auto insurance", Registration:"Vehicle registration", License:"Driver's license", Home:"Home insurance", Renters:"Renters insurance", Life:"Life insurance", Health:"Health insurance", Dental:"Dental", Prescription:"Prescriptions (Rx)", Gym:"Gym membership", Business:"Business insurance", Umbrella:"Umbrella insurance", Flood:"Flood insurance", Pet:"Pet insurance", Tickets:"Event tickets", Other:"Card"};
   function typeLabel(t){ return TYPE_LABEL[t] || (t+" insurance"); }
   var TYPE_HINTS = {
     Auto:"Auto: add the insurance card photo, policy number, VIN and plate. The card gets a company link plus a “Renew at PennDOT” button for registration.",
     Registration:"Registration: snap the registration card. Save plate, title no. and expiration — renewal itself happens on PennDOT's official site via the button on the card. The wallet never takes your PennDOT login.",
+    License:"Driver's license: snap the front of the license — the back as a second photo too if you want it. Save the license number and expiration; the wallet flags it 60 days out, and the card links to PennDOT to renew or order a duplicate.",
     Home:"Home: snap the declarations (dec) page photo. Save the policy number, property address in “Who / what it covers,” and renewal date — the card links straight to the home company's site for bills, claims and documents.",
     Health:"Health: snap the front of the health card, then add the back's numbers by hand if needed. Save Member ID and Group no. — that's what doctors and hospitals ask for.",
     Dental:"Dental: snap the dental card (front and back if there are two). Save Member ID and Group no. — that's what the dentist's office asks for.",
@@ -579,11 +591,12 @@
     Life:"Life: save the policy number, beneficiary note in Notes, and the company's claims phone. The card links to the life company's site.",
     Gym:"Gym: snap the membership card or app screenshot. Save the member / account number — the card links to the gym's site to manage billing and freezes.",
     Business:"Business: save the policy number and certificate details in Notes. The card links to the carrier for certificates and claims.",
-    Renters:"Renters: save the policy number and property address.", Umbrella:"Umbrella: save the policy number and what it sits over in Notes.", Flood:"Flood: save the policy number and property address.", Pet:"Pet: save the policy / account number and pet name in “Who / what it covers.”", Other:"Save the account number and the servicing company's name — the card links to that company."
+    Renters:"Renters: save the policy number and property address.", Umbrella:"Umbrella: save the policy number and what it sits over in Notes.", Flood:"Flood: save the policy number and property address.", Pet:"Pet: save the policy / account number and pet name in “Who / what it covers.”", Tickets:"Tickets: photograph the whole ticket — barcode or QR code in the picture, straight-on and in good light, so the gate can scan it right off your phone. Save the event, date, and section / row / seat in “Who / what it covers.”", Other:"Save the account number and the servicing company's name — the card links to that company."
   };
   var TYPE_PHOTO = {
     Auto:"📸 Auto card photo slot — insurance card (and registration if you have it)",
     Registration:"📸 Registration photo slot — registration card, front",
+    License:"📸 License photo slot — front of the driver's license (back as a second photo if you want it)",
     Home:"📸 Home policy photo slot — declarations (dec) page",
     Health:"📸 Health card photo slot — front of the card (add the back as a second card if it has numbers)",
     Dental:"📸 Dental card photo slot — front of the card (back too if it carries the group no.)",
@@ -591,7 +604,7 @@
     Life:"📸 Life policy photo slot — policy page showing the policy number",
     Gym:"📸 Gym membership photo slot — membership card or app screenshot",
     Business:"📸 Business policy photo slot — declarations page",
-    Renters:"📸 Renters policy photo slot — declarations page", Umbrella:"📸 Umbrella policy photo slot — declarations page", Flood:"📸 Flood policy photo slot — declarations page", Pet:"📸 Pet policy photo slot — policy page", Other:"📸 Card photo slot — front of the card"
+    Renters:"📸 Renters policy photo slot — declarations page", Umbrella:"📸 Umbrella policy photo slot — declarations page", Flood:"📸 Flood policy photo slot — declarations page", Pet:"📸 Pet policy photo slot — policy page", Tickets:"📸 Ticket photo slot — the whole ticket, barcode / QR code in the frame", Other:"📸 Card photo slot — front of the card"
   };
   function iconFor(t){ for(var i=0;i<TYPES.length;i++){ if(TYPES[i].id===t) return TYPES[i].icon; } return "📄"; }
   var currentPhoto = ""; // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
@@ -757,20 +770,7 @@
   }
   loadWalletFromDevice();
 
-  // Build filter chips
-  var chips=$("chips");
-  TYPES.forEach(function(t){
-    var b=document.createElement("button");
-    b.type="button"; b.className="chip"; b.textContent=t.icon+" "+t.id;
-    b.setAttribute("aria-pressed", t.id==="All" ? "true":"false");
-    b.addEventListener("click", function(){
-      filter=t.id;
-      Array.prototype.forEach.call(chips.children, function(c){ c.setAttribute("aria-pressed","false"); });
-      b.setAttribute("aria-pressed","true");
-      render();
-    });
-    chips.appendChild(b);
-  });
+  // Filter chips removed Dec 18, 2026 at Timothy's direction — the category slots are the one category row.
 
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function money(n){ return "$"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0}); }
@@ -845,7 +845,7 @@
       var siteHref = site || searchLinkFor(p.carrier);
       var siteLabel = site ? ("🌐 "+esc(p.carrier)+" website ↗") : "🔎 Find "+esc(p.carrier)+" online ↗";
       var isReg = (p.type==="Registration" || p.type==="Auto");
-      var acctLabel = p.type==="Gym" ? "Member / acct no." : p.type==="Registration" ? "Registration no." : (p.type==="Health"||p.type==="Dental"||p.type==="Prescription") ? "Account / policy no." : "Policy / acct no.";
+      var acctLabel = p.type==="Gym" ? "Member / acct no." : p.type==="Registration" ? "Registration no." : p.type==="License" ? "License no." : p.type==="Tickets" ? "Ticket / order no." : (p.type==="Health"||p.type==="Dental"||p.type==="Prescription") ? "Account / policy no." : "Policy / acct no.";
       var termLabel = p.type==="Registration" ? "Expires" : "Term";
       var termVal = p.type==="Registration" ? fmtDate(p.end) : (fmtDate(p.start)+' → '+fmtDate(p.end));
       var premLabel = p.type==="Gym" ? "Dues" : "Premium";
@@ -1063,7 +1063,9 @@
     var plateM=text.toUpperCase().match(/\b(?:PLATE|REG(?:ISTRATION)?)\s*[:#]?\s*([A-Z]{3}[\-\s]?\d{4})\b/);
     if(plateM){ out.plate=plateM[1]; out.found.push("Plate: "+out.plate); }
     var low=text.toLowerCase();
-    if(/(vehicle registration|registration card|penndot|certificate of registration)/.test(low)) out.type="Registration";
+    if(/(driver'?s license|operator'?s license|commercial driver)/.test(low)) out.type="License";
+    else if(/(admit one|ticketmaster|stubhub|eventbrite|seatgeek|general admission)/.test(low)) out.type="Tickets";
+    else if(/(vehicle registration|registration card|penndot|certificate of registration)/.test(low)) out.type="Registration";
     else if(/(dental|delta dental|united concordia)/.test(low) && !/(health|medical)/.test(low)) out.type="Dental";
     else if(/(prescription|pharmacy|rxbin|rx bin|caremark|express scripts|optumrx)/.test(low)) out.type="Prescription";
     else if(/(planet fitness|la fitness|anytime fitness|gold's gym|crunch fitness|ymca|gym membership|fitness)/.test(low)) out.type="Gym";
@@ -1074,7 +1076,7 @@
     else if(/(life insurance|term life)/.test(low)) out.type="Life";
     else if(/(renters|renter)/.test(low)) out.type="Renters";
     else if(/(commercial|business|general liability|workers)/.test(low)) out.type="Business";
-    if(out.type) out.found.push("Looks like: "+out.type+" insurance");
+    if(out.type) out.found.push("Looks like: "+(out.type==="License" ? "a driver's license" : out.type==="Tickets" ? "event tickets" : out.type+" insurance"));
     // Named insured — best effort from a labelled line
     var nm=String(raw||"").match(/(?:insured|member|subscriber|name)\s*[:\-]?\s*([A-Z][A-Za-z.'\-]+(?:\s+[A-Z][A-Za-z.'\-]+){0,3})/);
     if(nm && !findCompany(nm[1])) out.holder=nm[1].trim();
