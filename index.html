@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="My Folder" />
 <title>My Insurance Folder — Every card, one place</title>
-<meta name="description" content="My Insurance Folder keeps every insurance card you own — auto, registration, home, health, dental, prescriptions, life — in one private folder on your phone. Free for C Dopson Insurance Group clients." />
+<meta name="description" content="My Insurance Folder keeps every insurance card you own — auto, registration, home, health, dental, prescriptions, life — in one private folder on your phone. Watch the videos, then get yours. Free for C Dopson Insurance Group clients." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
@@ -56,46 +56,42 @@
   .btn-gold:hover{filter:brightness(1.06)}
   .btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28)}
   .btn-ghost:hover{background:rgba(255,255,255,.16)}
-  .btn-navy{background:var(--navy);color:#fff}
-  @media (prefers-color-scheme: dark){ .btn-navy{background:var(--gold);color:#1a1403} }
-  .btn-outline{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+  .btn-big{min-height:60px;font-size:1.12rem;padding:0 30px;font-weight:700}
 
-  /* Commercial */
-  .commercial{margin:26px auto 0;max-width:860px}
+  /* Videos */
+  .section{max-width:860px;margin:38px auto 0}
+  .section h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:clamp(1.5rem,4vw,2rem);margin:0 0 6px;text-align:center}
+  .section .sub{color:var(--muted);text-align:center;margin:0 auto 20px;max-width:56ch}
+  .video-block{margin:0 auto 30px;max-width:860px}
+  .video-block h3{margin:0 0 8px;font-size:1.12rem;text-align:center}
   .video-frame{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 18px 44px rgba(15,32,64,.28);border:1px solid var(--line);background:#000}
   .video-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000}
   .sound-btn{position:absolute;top:12px;right:12px;z-index:2;background:var(--gold);color:#1a1403;border:0;border-radius:999px;font:inherit;font-weight:700;font-size:.95rem;padding:0 18px;min-height:46px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:8px}
   .sound-btn:hover{filter:brightness(1.06)}
   .sound-btn[hidden]{display:none}
-  .commercial figcaption{margin:10px 4px 0;color:var(--muted);font-size:.92rem;text-align:center}
+  .video-block figcaption{margin:10px 4px 0;color:var(--muted);font-size:.92rem;text-align:center}
 
-  /* Hear it from Timothy */
-  .voice-card{margin:26px auto 0;max-width:860px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-  .voice-card .avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);flex:0 0 auto;background:var(--navy-2)}
-  .voice-card h2{margin:0;font-size:1.12rem}
-  .voice-card p{margin:2px 0 0;color:var(--muted);font-size:.94rem}
-  .voice-card .grow{flex:1 1 220px}
+  /* Steps */
+  .steps{display:grid;grid-template-columns:1fr;gap:10px;max-width:680px;margin:0 auto}
+  @media(min-width:700px){ .steps{grid-template-columns:1fr 1fr 1fr;max-width:860px} }
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 16px;box-shadow:var(--shadow);text-align:center}
+  .step .n{width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:grid;place-items:center;margin:0 auto 10px;font-size:1.05rem}
+  @media (prefers-color-scheme: dark){ .step .n{background:var(--gold);color:#1a1403} }
+  .step b{display:block;font-size:1rem;line-height:1.3}
+  .step span{display:block;color:var(--muted);font-size:.9rem;margin-top:4px;line-height:1.45}
 
-  /* Sections */
-  .section{max-width:860px;margin:38px auto 0}
-  .section h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:clamp(1.5rem,4vw,2rem);margin:0 0 6px;text-align:center}
-  .section .sub{color:var(--muted);text-align:center;margin:0 auto 20px;max-width:56ch}
-  .holds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media(min-width:700px){ .holds{grid-template-columns:1fr 1fr 1fr} }
-  .hold{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
-  .hold .icon{width:42px;height:42px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;flex:0 0 auto;font-size:1.2rem}
-  .hold b{display:block;font-size:.98rem;line-height:1.25}
-  .hold span{display:block;color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.4}
-
-  .privacy{max-width:860px;margin:30px auto 0;background:var(--gold-soft);border:1px solid var(--gold);border-radius:var(--radius);padding:20px 22px;text-align:center}
-  .privacy h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:1.4rem;margin:0 0 4px;color:var(--gold-ink)}
+  .privacy{max-width:860px;margin:30px auto 0;background:var(--gold-soft);border:1px solid var(--gold);border-radius:var(--radius);padding:18px 22px;text-align:center}
   .privacy p{margin:0;color:var(--gold-ink)}
+  .privacy b{font-weight:700}
 
-  .pricing{max-width:860px;margin:30px auto 0;background:var(--navy);color:#fff;border-radius:var(--radius);padding:26px 22px;text-align:center}
+  /* Get it — Stripe */
+  .pricing{max-width:860px;margin:30px auto 0;background:var(--navy);color:#fff;border-radius:var(--radius);padding:28px 22px;text-align:center}
   .pricing h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:1.6rem;margin:0 0 6px}
   .pricing h2 em{font-style:normal;color:var(--gold)}
   .pricing p{margin:0 auto;color:#c7d2e6;max-width:52ch}
   .pricing .band-row{margin-top:20px}
+  .pricing .fine{margin-top:14px;font-size:.88rem;color:#9fb0c9}
+  .pricing .fine a{color:#e8cf8a}
 
   footer{max-width:860px;margin:34px auto 0;text-align:center;color:var(--muted);font-size:.92rem}
   footer p{margin:6px 0}
@@ -109,71 +105,78 @@
     <div class="band-inner">
       <img class="hero-mark" src="icons/icon-public-option1.webp" alt="My Insurance Folder — a folder in a gold ring" width="280" height="280" />
       <h1>My Insurance <em>Folder</em></h1>
-      <p class="pitch">All your insurance and cards in one place, on your phone.</p>
+      <p class="pitch">Every insurance card you own — auto, registration, home, health, dental, prescriptions, life — in one private folder on your phone.</p>
       <div class="band-row">
-        <a class="btn btn-gold" href="folder.html">📂 Open my folder</a>
-        <a class="btn btn-ghost" href="folder.html">Start my folder</a>
+        <a class="btn btn-gold" href="#videos">▶ Watch how it works</a>
+        <a class="btn btn-ghost" href="folder.html">📂 Open my folder</a>
       </div>
     </div>
   </header>
 
-  <!-- The commercial -->
-  <figure class="commercial">
-    <div class="video-frame">
-      <video id="commercialVideo" autoplay muted playsinline controls preload="auto" poster="commercial-poster.jpg" aria-label="My Insurance Folder commercial — every card, one place">
-        <source src="commercial.mp4" type="video/mp4" />
-        Your browser can't play this video — but you can still <a href="folder.html">open your folder</a>.
-      </video>
-      <button class="sound-btn" id="soundBtn" type="button">🔊 Tap for sound</button>
-    </div>
-    <figcaption>Watch: every card you own, one folder — no more digging through the glove box.</figcaption>
-  </figure>
+  <!-- The three videos -->
+  <section class="section" id="videos" aria-label="Watch what My Insurance Folder does">
+    <h2>See what it does</h2>
+    <p class="sub">Three short videos. Watch them, and you'll know exactly why you want this on your phone.</p>
 
-  <!-- Hear it from Timothy -->
-  <section class="voice-card" aria-label="A welcome from Timothy Dopson">
-    <img class="avatar" src="icons/icon-public-option1.webp" alt="" width="116" height="116" />
-    <div class="grow">
-      <h2>Hear it from Timothy</h2>
-      <p>A short welcome from Timothy Dopson, founder of C Dopson Insurance Group — in his own voice.</p>
-    </div>
-    <button class="btn btn-navy" id="voiceBtn" type="button">▶ Play Timothy's welcome</button>
-    <audio id="welcomeAudio" src="welcome-timothy.mp3" preload="none"></audio>
+    <figure class="video-block">
+      <h3>Everything in One Place</h3>
+      <div class="video-frame">
+        <video id="commercialVideo" autoplay muted playsinline controls preload="auto" poster="commercial-poster.jpg" aria-label="My Insurance Folder — Everything in One Place">
+          <source src="commercial.mp4" type="video/mp4" />
+          Your browser can't play this video — but you can still <a href="folder.html">open your folder</a>.
+        </video>
+        <button class="sound-btn" id="soundBtn" type="button">🔊 Tap for sound</button>
+      </div>
+      <figcaption>Every card you own, one folder — no more digging through the glove box.</figcaption>
+    </figure>
+
+    <figure class="video-block">
+      <h3>The Accident Moment</h3>
+      <div class="video-frame">
+        <video controls playsinline preload="none" poster="video-accident-poster.jpg" aria-label="My Insurance Folder — The Accident Moment">
+          <source src="video-accident.mp4" type="video/mp4" />
+          Your browser can't play this video — but you can still <a href="folder.html">open your folder</a>.
+        </video>
+      </div>
+      <figcaption>The moment you need your insurance card is the worst moment to go looking for it.</figcaption>
+    </figure>
+
+    <figure class="video-block">
+      <h3>Every Card They Ask You For</h3>
+      <div class="video-frame">
+        <video controls playsinline preload="none" poster="video-every-card-poster.jpg" aria-label="My Insurance Folder — Every Card They Ask You For">
+          <source src="video-every-card.mp4" type="video/mp4" />
+          Your browser can't play this video — but you can still <a href="folder.html">open your folder</a>.
+        </video>
+      </div>
+      <figcaption>The doctor, the pharmacy, the tag office — every card they ask you for, right there.</figcaption>
+    </figure>
   </section>
 
-  <!-- What it holds -->
-  <section class="section" aria-label="What your folder holds">
-    <h2>What your folder holds</h2>
-    <p class="sub">Snap a photo of each card. Your folder keeps the photo, the policy and account numbers, and a one-tap link to that company — all saved on your own phone.</p>
-    <div class="holds">
-      <div class="hold"><div class="icon">🚗</div><div><b>Auto insurance</b><span>Card photo, policy number, VIN and plate.</span></div></div>
-      <div class="hold"><div class="icon">🪪</div><div><b>Vehicle registration</b><span>Plate and expiration — with a one-tap “Renew at PennDOT” button.</span></div></div>
-      <div class="hold"><div class="icon">🏠</div><div><b>Home insurance</b><span>Your declarations page and policy number.</span></div></div>
-      <div class="hold"><div class="icon">🔑</div><div><b>Renters insurance</b><span>Policy number and property address.</span></div></div>
-      <div class="hold"><div class="icon">🩺</div><div><b>Health insurance</b><span>Member ID and group number — what the doctor's office asks for.</span></div></div>
-      <div class="hold"><div class="icon">🦷</div><div><b>Dental</b><span>Member ID and group, front and back.</span></div></div>
-      <div class="hold"><div class="icon">💊</div><div><b>Prescriptions (Rx)</b><span>Rx BIN, PCN and group — exactly what the pharmacy types in.</span></div></div>
-      <div class="hold"><div class="icon">🛡️</div><div><b>Life insurance</b><span>Policy number and the company's claims phone.</span></div></div>
-      <div class="hold"><div class="icon">🏋️</div><div><b>Gym membership</b><span>Your member number, linked to the gym's site.</span></div></div>
-      <div class="hold"><div class="icon">🏢</div><div><b>Business insurance</b><span>Policy and certificate details.</span></div></div>
-      <div class="hold"><div class="icon">☂️</div><div><b>Umbrella &amp; flood</b><span>Policy numbers for the cover that sits over the rest.</span></div></div>
-      <div class="hold"><div class="icon">🐾</div><div><b>Pet insurance</b><span>Policy number and your pet's name.</span></div></div>
+  <!-- How to get it -->
+  <section class="section" aria-label="How to get your wallet">
+    <h2>How to get your wallet</h2>
+    <p class="sub">Three steps, about two minutes.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><b>Press the button below</b><span>Subscribe through Stripe — $5/month or $39.99/year. Free if you're a C Dopson Insurance Group client.</span></div>
+      <div class="step"><div class="n">2</div><b>Open your folder</b><span>Come back here and tap “Open my folder,” then add it to your phone's home screen.</span></div>
+      <div class="step"><div class="n">3</div><b>Snap your cards</b><span>Take a photo of each card and save it in its slot. That's it — they're with you from now on.</span></div>
     </div>
   </section>
 
-  <!-- Privacy -->
+  <!-- Privacy, one line -->
   <section class="privacy" aria-label="Your privacy">
-    <h2>Private by design</h2>
-    <p>Nobody sees inside your folder but you. Your cards live on your own phone — not on our server, not in our office. We never see your passwords, and your folder is yours to take anywhere.</p>
+    <p><b>Private by design:</b> your cards live on your own phone — not on our server, not in our office. Nobody sees inside your folder but you.</p>
   </section>
 
-  <!-- Pricing + doors -->
-  <section class="pricing" aria-label="Pricing">
-    <h2><em>Free</em> for C Dopson clients</h2>
-    <p>My Insurance Folder is free for clients of C Dopson Insurance Group. For everyone else, it's $5/month or $39.99/year.</p>
+  <!-- Get it — Stripe payment -->
+  <section class="pricing" id="get" aria-label="Get My Insurance Folder">
+    <h2>Interested? <em>Get your folder.</em></h2>
+    <p>Press the button and check out securely through Stripe. $5/month or $39.99/year — and if you're a client of C Dopson Insurance Group, it's free: just ask us for your link.</p>
     <div class="band-row">
-      <a class="btn btn-gold" href="folder.html">📂 Open my folder</a>
-      <a class="btn btn-ghost" href="folder.html">Start my folder</a>
+      <a class="btn btn-gold btn-big" href="https://buy.stripe.com/dRmcMY1I2cJp5cd5A36oo00" target="_blank" rel="noopener">Get My Insurance Folder →</a>
     </div>
+    <p class="fine">Secure payment through Stripe. Already have your folder? <a href="folder.html">Open it here</a>.</p>
   </section>
 
   <footer>
@@ -183,8 +186,8 @@
 </div>
 
 <script>
-  // Commercial: starts muted (browsers block autoplay with sound). The sound
-  // button unmutes and restarts it with Timothy's commercial audio up.
+  // First video: starts muted (browsers block autoplay with sound). The sound
+  // button unmutes and restarts it so the narration plays from the top.
   (function(){
     var video = document.getElementById("commercialVideo");
     var btn = document.getElementById("soundBtn");
@@ -200,25 +203,6 @@
     video.addEventListener("volumechange", function(){
       if(!video.muted && video.volume > 0) btn.hidden = true;
     });
-  })();
-
-  // Timothy's welcome: plays only when the visitor taps — never autoplays.
-  (function(){
-    var audio = document.getElementById("welcomeAudio");
-    var btn = document.getElementById("voiceBtn");
-    if(!audio || !btn) return;
-    var label = "▶ Play Timothy's welcome";
-    btn.addEventListener("click", function(){
-      if(audio.paused){
-        var p = audio.play();
-        if(p && p.catch) p.catch(function(){});
-      } else {
-        audio.pause();
-      }
-    });
-    audio.addEventListener("play", function(){ btn.textContent = "⏸ Pause Timothy's welcome"; });
-    audio.addEventListener("pause", function(){ btn.textContent = label; });
-    audio.addEventListener("ended", function(){ btn.textContent = label; });
   })();
 </script>
 </body>
