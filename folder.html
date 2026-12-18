@@ -4,7 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="icons/icon-public-option1.webp" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0f2040" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="My Folder" />
 <title>My Insurance Wallet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -223,6 +229,37 @@
       <p style="margin:14px 0 0;font-size:.92rem;color:#aebdd6">Take a photo of an insurance card or declarations page and the wallet reads the company, policy number, and dates off it for you — then links straight to that company's website on the card. Check what it filled in before you save. To move the wallet to another phone, tap <strong style="color:#fff">Email my wallet to me</strong> — the email to yourself carries a <strong style="color:#fff">one-tap import link</strong>: open that email on the other phone, tap the link, and the wallet loads right into the app. No file to hunt for.</p>
     </div>
   </div>
+
+  <section class="panel" aria-labelledby="voiceH" style="margin-top:16px">
+    <h2 id="voiceH">🎧 New here? Hear how it works</h2>
+    <p>Timothy walks you through the wallet in his own voice — three short clips. Tap one to listen.</p>
+    <div class="card-actions" style="margin-top:10px">
+      <button class="btn btn-outline btn-sm" type="button" data-voice="wallet-welcome.mp3" aria-pressed="false">▶ <span class="v-label">Welcome</span></button>
+      <button class="btn btn-outline btn-sm" type="button" data-voice="wallet-tour.mp3" aria-pressed="false">▶ <span class="v-label">What you can do</span></button>
+      <button class="btn btn-outline btn-sm" type="button" data-voice="wallet-privacy.mp3" aria-pressed="false">▶ <span class="v-label">Your privacy</span></button>
+    </div>
+  </section>
+  <script>
+  (function(){
+    var current = null, currentBtn = null;
+    function resetBtn(btn){ btn.setAttribute('aria-pressed','false'); btn.querySelector('.v-label').textContent = btn.getAttribute('data-label'); }
+    document.querySelectorAll('[data-voice]').forEach(function(btn){
+      btn.setAttribute('data-label', btn.querySelector('.v-label').textContent);
+      var audio = new Audio();
+      audio.preload = 'none';
+      audio.src = btn.getAttribute('data-voice');
+      audio.addEventListener('ended', function(){ if(currentBtn === btn){ current = null; currentBtn = null; } resetBtn(btn); });
+      btn.addEventListener('click', function(){
+        if(!audio.paused){ audio.pause(); resetBtn(btn); if(current === audio){ current = null; currentBtn = null; } return; }
+        if(current && current !== audio){ current.pause(); current.currentTime = 0; if(currentBtn) resetBtn(currentBtn); }
+        audio.play();
+        current = audio; currentBtn = btn;
+        btn.setAttribute('aria-pressed','true');
+        btn.querySelector('.v-label').textContent = 'Pause';
+      });
+    });
+  })();
+  </script>
 
   <div id="storageNotice" class="storage-note hidden" role="alert"></div>
 
