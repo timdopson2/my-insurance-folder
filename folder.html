@@ -82,9 +82,24 @@
   .section-head p{margin:0;color:var(--muted);font-size:.92rem}
 
   /* Policy grid */
-  .grid{display:grid;grid-template-columns:1fr;gap:14px}
-  @media(min-width:700px){ .grid{grid-template-columns:1fr 1fr} }
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px;max-width:680px;margin:0 auto}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:0;overflow:hidden;box-shadow:var(--shadow)}
+  /* Video-style rows (Dec 18, 2026): the inside of the folder mirrors the commercial's demo —
+     a clean list of rows (thumbnail, name, key number, chevron); tap a row to open its card. */
+  .row-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;cursor:pointer;text-align:left}
+  .thumb{width:54px;height:54px;border-radius:12px;overflow:hidden;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:0 0 auto}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .row-main{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
+  .row-name{font-weight:800;font-size:1.06rem;line-height:1.2}
+  .row-num{font-size:.95rem;font-weight:600;word-break:break-word}
+  .row-num small{display:block;font-weight:600;color:var(--muted);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase}
+  .row-co{color:var(--navy-2);font-weight:700;font-size:.88rem;text-decoration:none}
+  .row-co-plain{color:var(--muted);font-weight:600;font-size:.88rem}
+  @media (prefers-color-scheme: dark){ .row-co{color:var(--gold)} }
+  .chev{font-size:1.5rem;line-height:1;color:var(--muted);flex:0 0 auto;transition:transform .18s ease}
+  .card.open .chev{transform:rotate(90deg)}
+  .row-detail{display:none;border-top:1px solid var(--line);padding:16px}
+  .card.open .row-detail{display:block}
   .card-top{display:flex;gap:12px;align-items:flex-start}
   .icon{width:48px;height:48px;border-radius:14px;background:var(--surface-2);display:grid;place-items:center;flex:0 0 auto;font-size:1.35rem}
   .card h3{margin:0;font-size:1.05rem;line-height:1.25}
@@ -94,26 +109,28 @@
   .pill-soon{background:var(--amber-bg);color:var(--amber)}
   .pill-expired{background:var(--red-bg);color:var(--red)}
   .pill-none{background:var(--surface-2);color:var(--muted)}
-  .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:14px 0 0;font-size:.92rem}
+  .meta{display:grid;grid-template-columns:1fr;gap:0;margin:4px 0 0;font-size:.95rem}
+  .meta>div{padding:8px 0;border-bottom:1px solid var(--line)}
+  .meta>div:last-child{border-bottom:0}
   .meta dt{color:var(--muted);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
   .meta dd{margin:2px 0 0;font-weight:600;word-break:break-word}
   .card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .notes{margin-top:12px;background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.92rem;color:var(--ink)}
   .notes:empty{display:none}
-  .card-photo{margin:-18px -18px 14px;border-radius:var(--radius) var(--radius) 0 0;overflow:hidden;background:var(--surface-2);border-bottom:1px solid var(--line)}
-  .card-photo img{width:100%;height:180px;object-fit:cover;display:block}
+  .card-photo{margin:0 0 12px;border-radius:12px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
+  .card-photo img{width:100%;height:190px;object-fit:cover;display:block}
   .card-photo figcaption{padding:8px 14px;font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px;align-items:center}
   .card-photo figcaption a{font-weight:700;white-space:nowrap}
   .slots{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
   @media(min-width:560px){ .slots{grid-template-columns:1fr 1fr} }
   @media(min-width:900px){ .slots{grid-template-columns:1fr 1fr 1fr} }
-  .slot{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;font:inherit;color:var(--ink);box-shadow:var(--shadow)}
+  .slot{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;font:inherit;color:var(--ink);box-shadow:var(--shadow)}
   .slot:hover{border-color:var(--gold)}
   .slot .icon{width:42px;height:42px;border-radius:12px;font-size:1.2rem}
   .slot b{display:block;font-size:.98rem;line-height:1.25}
   .slot span{display:block;color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.4}
-  .slot .slot-add{margin-left:auto;flex:0 0 auto;font-weight:700;color:var(--navy-2);font-size:.86rem;white-space:nowrap;padding-top:2px}
-  @media (prefers-color-scheme: dark){ .slot .slot-add{color:var(--gold)} }
+  .slot .slot-add{margin-left:auto;flex:0 0 auto;font-weight:800;color:#231a02;background:var(--gold);font-size:.86rem;white-space:nowrap;padding:6px 12px;border-radius:999px}
+  @media (prefers-color-scheme: dark){ .slot .slot-add{color:#231a02} }
   .saved-photo{margin-top:12px}
   .saved-photo img{width:100%;max-height:240px;object-fit:contain;background:var(--surface-2);display:block}
 
@@ -580,6 +597,8 @@
   ];
   var TYPE_LABEL = {Auto:"Auto insurance", Registration:"Vehicle registration", License:"Driver's license", Home:"Home insurance", Renters:"Renters insurance", Life:"Life insurance", Health:"Health insurance", Dental:"Dental", Prescription:"Prescriptions (Rx)", Gym:"Gym membership", Business:"Business insurance", Umbrella:"Umbrella insurance", Flood:"Flood insurance", Pet:"Pet insurance", Tickets:"Event tickets", Other:"Card"};
   function typeLabel(t){ return TYPE_LABEL[t] || (t+" insurance"); }
+  var SHORT_LABEL = {Auto:"Auto", Registration:"Registration", Home:"Home", Renters:"Renters", Life:"Life", Health:"Health", Dental:"Dental", Prescription:"Prescriptions", Gym:"Gym", Business:"Business", Umbrella:"Umbrella", Flood:"Flood", Pet:"Pet", License:"Driver's License", Tickets:"Tickets", Other:"Card"};
+  function shortLabel(t){ return SHORT_LABEL[t] || typeLabel(t); }
   var TYPE_HINTS = {
     Auto:"Auto: add the insurance card photo, policy number, VIN and plate. The card gets a company link plus a “Renew at PennDOT” button for registration.",
     Registration:"Registration: snap the registration card. Save plate, title no. and expiration — renewal itself happens on PennDOT's official site via the button on the card. The wallet never takes your PennDOT login.",
@@ -607,6 +626,7 @@
     Renters:"📸 Renters policy photo slot — declarations page", Umbrella:"📸 Umbrella policy photo slot — declarations page", Flood:"📸 Flood policy photo slot — declarations page", Pet:"📸 Pet policy photo slot — policy page", Tickets:"📸 Ticket photo slot — the whole ticket, barcode / QR code in the frame", Other:"📸 Card photo slot — front of the card"
   };
   function iconFor(t){ for(var i=0;i<TYPES.length;i++){ if(TYPES[i].id===t) return TYPES[i].icon; } return "📄"; }
+  var openIds = {}; // which saved cards are expanded (video-style rows stay open across re-renders)
   var currentPhoto = ""; // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
 
   // Known companies -> official website. Matched on the name as typed / read off a card.
@@ -849,11 +869,28 @@
       var termLabel = p.type==="Registration" ? "Expires" : "Term";
       var termVal = p.type==="Registration" ? fmtDate(p.end) : (fmtDate(p.start)+' → '+fmtDate(p.end));
       var premLabel = p.type==="Gym" ? "Dues" : "Premium";
+      // Video-style row header: thumbnail, short category name, key number, company, chevron.
+      var numLabel = "Policy No.", numVal = p.number || "";
+      if(p.type==="Registration"){ numLabel="Plate No."; numVal=p.plate||p.number||""; }
+      else if(p.type==="Health"||p.type==="Dental"||p.type==="Prescription"||p.type==="Gym"){ numLabel="Member No."; numVal=p.memberId||p.number||""; }
+      else if(p.type==="License"){ numLabel="License No."; }
+      else if(p.type==="Tickets"){ numLabel="Ticket No."; }
+      var thumb = p.photo ? '<img src="'+esc(p.photo)+'" alt="">' : '<span aria-hidden="true">'+iconFor(p.type)+'</span>';
+      var startOpen = !!openIds[p.id] || list.length===1;
+      if(startOpen) card.classList.add("open");
       card.innerHTML =
-        (p.photo ? '<figure class="card-photo" style="margin-top:-18px"><img src="'+esc(p.photo)+'" alt="'+esc(typeLabel(p.type))+' card photo for '+esc(p.carrier)+'"><figcaption><span>Card photo on file</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>' : "")+
-        '<div class="card-top"><div class="icon" aria-hidden="true">'+iconFor(p.type)+'</div>'+
-        '<div><h3>'+esc(typeLabel(p.type))+'</h3><div class="carrier">'+esc(p.carrier)+'</div></div>'+
-        '<span class="pill '+s.cls+'">'+esc(s.label)+'</span></div>'+
+        '<div class="row-head" role="button" tabindex="0" aria-expanded="'+(startOpen?"true":"false")+'">'+
+        '<span class="thumb">'+thumb+'</span>'+
+        '<span class="row-main">'+
+        '<span class="row-name">'+esc(shortLabel(p.type))+'</span>'+
+        (numVal ? '<span class="row-num"><small>'+esc(numLabel)+'</small>'+esc(numVal)+'</span>' : '<span class="row-num"><small>Company</small>'+esc(p.carrier)+'</span>')+
+        (numVal ? (site ? '<a class="row-co" href="'+esc(site)+'" target="_blank" rel="noopener">'+esc(p.carrier)+' ↗</a>' : '<span class="row-co-plain">'+esc(p.carrier)+'</span>') : "")+
+        '</span>'+
+        '<span class="pill '+s.cls+'">'+esc(s.label)+'</span>'+
+        '<span class="chev" aria-hidden="true">›</span>'+
+        '</div>'+
+        '<div class="row-detail">'+
+        (p.photo ? '<figure class="card-photo"><img src="'+esc(p.photo)+'" alt="'+esc(typeLabel(p.type))+' card photo for '+esc(p.carrier)+'"><figcaption><span>Card photo on file</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>' : "")+
         '<dl class="meta">'+
         '<div><dt>'+esc(acctLabel)+'</dt><dd>'+esc(p.number||"—")+'</dd></div>'+
         (p.memberId? '<div><dt>Member ID</dt><dd>'+esc(p.memberId)+'</dd></div>':"")+
@@ -873,7 +910,17 @@
         (p.phone? '<a class="btn btn-outline btn-sm" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">Call</a>':"")+
         '<button class="btn btn-outline btn-sm" data-act="edit">Edit</button>'+
         '<button class="btn btn-danger btn-sm" data-act="del">Remove</button>'+
-        '</div>';
+        '</div></div>';
+      var head=card.querySelector('.row-head');
+      function toggleCard(){
+        var open=card.classList.toggle("open");
+        openIds[p.id]=open;
+        head.setAttribute("aria-expanded", open?"true":"false");
+      }
+      head.addEventListener("click", toggleCard);
+      head.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggleCard(); } });
+      var coLink=card.querySelector('.row-co');
+      if(coLink) coLink.addEventListener("click", function(e){ e.stopPropagation(); });
       card.querySelector('[data-act="edit"]').addEventListener("click", function(){ openForm(p); });
       card.querySelector('[data-act="del"]').addEventListener("click", function(){
         deleteId=p.id;
