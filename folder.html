@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>My Insurance Wallet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]), textarea { min-height: 2.75rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  :root{
+    --bg:#f4f5f7; --surface:#ffffff; --surface-2:#eef0f4; --ink:#101828; --muted:#5b6b82; --line:#dde2ea;
+    --navy:#0f2040; --navy-2:#162e5a; --gold:#c19a3f; --gold-soft:#f3e8c8; --gold-ink:#6b5310;
+    --green:#137547; --green-bg:#e6f4ec; --amber:#9a6b00; --amber-bg:#fdf0cd; --red:#b42318; --red-bg:#fdecea;
+    --radius:18px; --radius-sm:12px;
+    --shadow:0 10px 30px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1220; --surface:#121c30; --surface-2:#1a2742; --ink:#eef1f7; --muted:#9fb0c9; --line:#263453;
+      --navy:#0a1830; --navy-2:#13294f; --gold:#d9b45c; --gold-soft:#2e2a16; --gold-ink:#e8cf8a;
+      --green:#4ade9e; --green-bg:#123324; --amber:#f2c94c; --amber-bg:#332a10; --red:#ff8a80; --red-bg:#3a1714;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:var(--navy-2)}
+  @media (prefers-color-scheme: dark){ a{color:var(--gold)} }
+
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px 48px}
+
+  /* Top wallet band — content, not a title bar */
+  .band{background:var(--navy);color:#fff;border-radius:0 0 28px 28px;padding:26px 0 22px;margin:0 -18px;padding-left:18px;padding-right:18px}
+  @media(min-width:720px){ .band{border-radius:0 0 32px 32px;padding-top:34px;padding-bottom:28px} }
+  .band-inner{max-width:1080px;margin:0 auto}
+  .band h1{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.08;margin:0 0 8px;letter-spacing:.01em}
+  .band h1 em{font-style:normal;color:var(--gold)}
+  .band p{margin:0;color:#c7d2e6;max-width:56ch;font-size:1rem}
+  .band-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:600;border-radius:999px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;min-height:48px}
+  .btn-gold{background:var(--gold);color:#1a1403}
+  .btn-gold:hover{filter:brightness(1.06)}
+  .btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28)}
+  .btn-ghost:hover{background:rgba(255,255,255,.16)}
+  .btn-navy{background:var(--navy);color:#fff}
+  .btn-outline{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+  .btn-sm{min-height:40px;padding:0 14px;font-size:.9rem}
+  .btn-danger{background:var(--red-bg);color:var(--red);border:1px solid transparent}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:-2px 0 0}
+  .stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
+  .stat b{display:block;font-size:1.45rem;line-height:1;font-weight:700}
+  .stat span{font-size:.82rem;color:#aebdd6}
+  @media(max-width:520px){ .stats{grid-template-columns:repeat(3,1fr);gap:8px} .stat{padding:10px} .stat b{font-size:1.2rem} .stat span{font-size:.75rem} }
+
+  /* Toolbar */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 6px}
+  .search{flex:1 1 220px;position:relative}
+  .search input{width:100%;padding:0 14px 0 42px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;height:48px}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.55}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+  .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  @media (prefers-color-scheme: dark){ .chip[aria-pressed="true"]{background:var(--gold);color:#1a1403;border-color:var(--gold)} }
+
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:22px 0 12px}
+  .section-head h2{font-size:1.15rem;margin:0;letter-spacing:-.01em}
+  .section-head p{margin:0;color:var(--muted);font-size:.92rem}
+
+  /* Policy grid */
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:700px){ .grid{grid-template-columns:1fr 1fr} }
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .card-top{display:flex;gap:12px;align-items:flex-start}
+  .icon{width:48px;height:48px;border-radius:14px;background:var(--surface-2);display:grid;place-items:center;flex:0 0 auto;font-size:1.35rem}
+  .card h3{margin:0;font-size:1.05rem;line-height:1.25}
+  .card .carrier{color:var(--muted);font-size:.92rem;margin-top:2px}
+  .pill{margin-left:auto;flex:0 0 auto;font-size:.78rem;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+  .pill-active{background:var(--green-bg);color:var(--green)}
+  .pill-soon{background:var(--amber-bg);color:var(--amber)}
+  .pill-expired{background:var(--red-bg);color:var(--red)}
+  .pill-none{background:var(--surface-2);color:var(--muted)}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:14px 0 0;font-size:.92rem}
+  .meta dt{color:var(--muted);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .meta dd{margin:2px 0 0;font-weight:600;word-break:break-word}
+  .card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .notes{margin-top:12px;background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.92rem;color:var(--ink)}
+  .notes:empty{display:none}
+  .card-photo{margin:-18px -18px 14px;border-radius:var(--radius) var(--radius) 0 0;overflow:hidden;background:var(--surface-2);border-bottom:1px solid var(--line)}
+  .card-photo img{width:100%;height:180px;object-fit:cover;display:block}
+  .card-photo figcaption{padding:8px 14px;font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .card-photo figcaption a{font-weight:700;white-space:nowrap}
+  .slots{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
+  @media(min-width:560px){ .slots{grid-template-columns:1fr 1fr} }
+  @media(min-width:900px){ .slots{grid-template-columns:1fr 1fr 1fr} }
+  .slot{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;font:inherit;color:var(--ink);box-shadow:var(--shadow)}
+  .slot:hover{border-color:var(--gold)}
+  .slot .icon{width:42px;height:42px;border-radius:12px;font-size:1.2rem}
+  .slot b{display:block;font-size:.98rem;line-height:1.25}
+  .slot span{display:block;color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.4}
+  .slot .slot-add{margin-left:auto;flex:0 0 auto;font-weight:700;color:var(--navy-2);font-size:.86rem;white-space:nowrap;padding-top:2px}
+  @media (prefers-color-scheme: dark){ .slot .slot-add{color:var(--gold)} }
+  .saved-photo{margin-top:12px}
+  .saved-photo img{width:100%;max-height:240px;object-fit:contain;background:var(--surface-2);display:block}
+
+  /* Empty state */
+  .empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--radius);padding:28px 20px;text-align:center}
+  .empty h3{margin:0 0 6px;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:1.5rem}
+  .empty p{color:var(--muted);margin:0 auto 16px;max-width:48ch}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+  /* Two-col info */
+  .cols{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+  @media(min-width:820px){ .cols{grid-template-columns:1.2fr .8fr} }
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  .panel h2{margin:0 0 8px;font-size:1.1rem}
+  .panel p{color:var(--muted);margin:0 0 10px}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .steps li{display:flex;gap:12px}
+  .num{width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;flex:0 0 auto;font-size:.9rem}
+  @media (prefers-color-scheme: dark){ .num{background:var(--gold);color:#1a1403} }
+  .steps b{display:block}
+  .steps span{color:var(--muted);font-size:.94rem}
+  .price-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .price{flex:1 1 160px;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .price b{font-size:1.3rem;display:block}
+  .price span{color:var(--muted);font-size:.9rem}
+  .renew-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .renew-list li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .renew-list li:last-child{border-bottom:0;padding-bottom:0}
+  .renew-list small{color:var(--muted);display:block}
+  .fine{font-size:.86rem;color:var(--muted);margin-top:14px}
+
+  /* Dialog / form */
+  dialog{border:0;padding:0;background:transparent;max-width:min(680px,calc(100vw - 24px));width:100%}
+  dialog::backdrop{background:rgba(5,10,22,.6);backdrop-filter:blur(3px)}
+  .sheet{background:var(--surface);color:var(--ink);border-radius:22px;padding:22px;max-height:88vh;overflow:auto;box-shadow:var(--shadow)}
+  .sheet h2{margin:0 0 4px;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:1.6rem}
+  .sheet .sub{color:var(--muted);margin:0 0 16px}
+  .form-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:560px){ .form-grid{grid-template-columns:1fr 1fr} .span2{grid-column:span 2} }
+  label{display:block;font-weight:600;font-size:.9rem}
+  label small{font-weight:400;color:var(--muted)}
+  input,select,textarea{width:100%;margin-top:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit}
+  textarea{padding:10px 12px;min-height:84px;resize:vertical}
+  select{height:48px}
+  input{height:48px}
+  .form-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .form-actions .btn{flex:1 1 auto}
+  .err{display:none;background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 12px;font-weight:600;font-size:.92rem}
+  .err.show{display:block}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));background:var(--navy);color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1}
+  .hidden{display:none !important}
+  .scan-box{border:1.5px dashed var(--gold);background:var(--gold-soft);border-radius:16px;padding:16px;margin-bottom:16px}
+  .scan-box h3{margin:0 0 4px;font-size:1rem}
+  .scan-box p{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+  .scan-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .scan-preview{margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+  .scan-preview img{width:100%;max-height:220px;object-fit:cover;display:block}
+  .scan-status{margin-top:10px;font-size:.92rem;font-weight:600}
+  .scan-status.ok{color:var(--green)} .scan-status.busy{color:var(--amber)} .scan-status.warn{color:var(--red)}
+  .scan-found{margin-top:8px;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .scan-found:empty{display:none}
+  .scan-raw{margin-top:8px;font-size:.82rem} .scan-raw summary{cursor:pointer;color:var(--muted);font-weight:600}
+  .scan-raw pre{white-space:pre-wrap;word-break:break-word;background:var(--surface-2);border-radius:10px;padding:10px;max-height:140px;overflow:auto}
+  .carrier-link{display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none}
+  .carrier-link:hover{text-decoration:underline}
+  .web-hint{font-size:.82rem;color:var(--muted);margin-top:6px;font-weight:400}
+  .web-hint a{font-weight:700}
+  .mail-panel{margin-top:14px}
+  .email-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:stretch}
+  .email-row input{flex:1 1 240px;margin-top:0}
+  .email-row .btn{flex:0 0 auto}
+  .import-link-note{background:var(--gold-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:.94rem}
+  .import-link-note b{color:var(--gold-ink)}
+  @media (prefers-color-scheme: dark){ .import-link-note b{color:var(--gold-ink)} }
+  .paste-box{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+  .paste-box textarea{font-size:.85rem;word-break:break-all}
+  .mail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .mail-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  @media(min-width:560px){ .mail-links{grid-template-columns:repeat(4,1fr)} }
+  .mail-link{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:12px;padding:10px 8px;font-weight:700;font-size:.92rem;text-decoration:none;min-height:48px;text-align:center}
+  .mail-link:hover{border-color:var(--gold)}
+  .storage-note{margin-top:16px;background:var(--amber-bg);color:var(--amber);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600}
+  footer{margin-top:28px;color:var(--muted);font-size:.9rem;text-align:center}
+  footer .brand-line{font-size:.95rem}
+  footer .brand-line a{font-weight:700}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} .toast{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="band">
+    <div class="band-inner">
+      <div class="wallet-brand" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#f3e8c8;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;letter-spacing:.02em;margin-bottom:14px">💼 My Insurance Wallet <span style="color:#c7d2e6;font-weight:500">· by Insurance Universe</span></div>
+      <h1>Every policy and card you own, <em>in one wallet.</em></h1>
+      <p>Auto &amp; registration, home, health, dental, prescriptions, life, gym membership, business — any company, any agent. Add a card once and your account numbers, photos, dates, and a direct link to the company that services it are right here when you need them: at the dealer, the dentist, the pharmacy, the doctor, or after a claim.</p>
+      <div class="stats" aria-label="Wallet summary">
+        <div class="stat"><b id="statCount">0</b><span>cards stored</span></div>
+        <div class="stat"><b id="statSoon">0</b><span>renew in 60 days</span></div>
+        <div class="stat"><b id="statPremium">$0</b><span>per year in premiums</span></div>
+      </div>
+      <div class="band-row">
+        <label class="btn btn-gold" for="scanFileTop" style="cursor:pointer">📸 Scan a card photo</label>
+        <input class="hidden" type="file" id="scanFileTop" accept="image/*" capture="environment">
+        <button class="btn btn-ghost" id="addTop" type="button">＋ Add a policy by hand</button>
+        <button class="btn btn-ghost" id="exportBtn" type="button">Download my wallet</button>
+        <button class="btn btn-ghost" id="emailWalletBtn" type="button">✉️ Email my wallet to me</button>
+        <button class="btn btn-ghost" id="importEmailBtn" type="button">📥 Import from email</button>
+        <label class="btn btn-ghost" for="importFile" style="cursor:pointer">Import wallet file</label>
+        <input class="hidden" type="file" id="importFile" accept="application/json,.json">
+      </div>
+      <p style="margin:14px 0 0;font-size:.92rem;color:#aebdd6">Take a photo of an insurance card or declarations page and the wallet reads the company, policy number, and dates off it for you — then links straight to that company's website on the card. Check what it filled in before you save. To move the wallet to another phone, tap <strong style="color:#fff">Email my wallet to me</strong> — the email to yourself carries a <strong style="color:#fff">one-tap import link</strong>: open that email on the other phone, tap the link, and the wallet loads right into the app. No file to hunt for.</p>
+    </div>
+  </div>
+
+  <div id="storageNotice" class="storage-note hidden" role="alert"></div>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Search by company, account / member number, plate, or name…" aria-label="Search cards and policies">
+    </div>
+    <select id="sort" aria-label="Sort policies" style="width:auto;min-width:170px;height:48px;border-radius:999px;padding:0 36px 0 14px">
+      <option value="renewal">Sort: Renewal date</option>
+      <option value="carrier">Sort: Company A–Z</option>
+      <option value="premium">Sort: Premium high–low</option>
+      <option value="type">Sort: Type</option>
+    </select>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+
+  <div class="section-head" style="margin-bottom:8px">
+    <h2>Every slot in the wallet</h2>
+    <p>Tap a slot to add that card — photo, account number &amp; servicing company together</p>
+  </div>
+  <div class="slots" aria-label="Wallet slots">
+    <button class="slot" type="button" data-quick="Auto"><span class="icon" aria-hidden="true">🚗</span><span><b>Auto insurance + registration</b><span>Insurance card &amp; registration photo, plate, VIN and policy no. Card links to your insurer and to PennDOT for renewal.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Home"><span class="icon" aria-hidden="true">🏠</span><span><b>Home insurance</b><span>Photo of the declarations page, policy no. and renewal date. Card links straight to the home company for bills, claims &amp; documents.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Health"><span class="icon" aria-hidden="true">🩺</span><span><b>Health insurance</b><span>Card photo (front &amp; back), Member ID and group no. Card links to the health plan's own site.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Dental"><span class="icon" aria-hidden="true">🦷</span><span><b>Dental</b><span>Card photo, Member ID and group no. — what the dentist's office asks for. Card links to the dental company.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Prescription"><span class="icon" aria-hidden="true">💊</span><span><b>Prescriptions (Rx)</b><span>Rx card photo plus Member ID, BIN, PCN and group — what the pharmacy types in. Card links to the Rx / pharmacy company.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Life"><span class="icon" aria-hidden="true">🛡️</span><span><b>Life insurance</b><span>Policy photo / page, policy no. and beneficiary note. Card links to the life company and its claims phone.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Gym"><span class="icon" aria-hidden="true">🏋️</span><span><b>Gym membership</b><span>Membership card photo and member / account no. Card links to the gym to manage billing and freezes.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Registration"><span class="icon" aria-hidden="true">🪪</span><span><b>Vehicle registration</b><span>Registration card photo, plate, title no. and expiration. Renewal happens on PennDOT's official site — one tap from the card.</span></span><span class="slot-add">Add +</span></button>
+    <button class="slot" type="button" data-quick="Business"><span class="icon" aria-hidden="true">🏢</span><span><b>Business insurance</b><span>Policy photo / dec page, policy no. and certificate notes. Card links to the carrier for certificates &amp; claims.</span></span><span class="slot-add">Add +</span></button>
+  </div>
+
+  <div class="section-head">
+    <h2>Your cards &amp; policies</h2>
+    <p id="countLine">Nothing stored yet</p>
+  </div>
+
+  <div id="empty" class="empty">
+    <h3>Your wallet is empty — let's fix that</h3>
+    <p>Fastest way in: snap a photo of your insurance card and the wallet fills in the company, policy number, and dates. Or start by hand — you only need the company name and type to save.</p>
+    <div class="quick" style="margin-bottom:10px">
+      <label class="btn btn-gold btn-sm" for="scanFileEmpty" style="cursor:pointer">📸 Scan a card photo</label>
+      <input class="hidden" type="file" id="scanFileEmpty" accept="image/*" capture="environment">
+    </div>
+    <div class="quick">
+      <button class="btn btn-navy btn-sm" data-quick="Auto" type="button">🚗 Add auto</button>
+      <button class="btn btn-outline btn-sm" data-quick="Registration" type="button">🪪 Add registration</button>
+      <button class="btn btn-outline btn-sm" data-quick="Home" type="button">🏠 Add home</button>
+      <button class="btn btn-outline btn-sm" data-quick="Health" type="button">🩺 Add health</button>
+      <button class="btn btn-outline btn-sm" data-quick="Dental" type="button">🦷 Add dental</button>
+      <button class="btn btn-outline btn-sm" data-quick="Prescription" type="button">💊 Add prescriptions</button>
+      <button class="btn btn-outline btn-sm" data-quick="Life" type="button">🛡️ Add life</button>
+      <button class="btn btn-outline btn-sm" data-quick="Gym" type="button">🏋️ Add gym</button>
+      <button class="btn btn-outline btn-sm" data-quick="Business" type="button">🏢 Add business</button>
+    </div>
+  </div>
+
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <p id="noResults" class="hidden" style="color:var(--muted);text-align:center;padding:18px 0">No policies match that search. Try a different company name or clear the filter above.</p>
+
+  <section class="panel" aria-labelledby="pennH" style="margin-top:14px">
+    <h2 id="pennH">🚗 Registration &amp; PennDOT / DMV renewals — how it connects</h2>
+    <p><strong>Short answer: the wallet does not log into PennDOT or the DMV for you, and it never asks for your PennDOT login.</strong> No wallet app can renew your registration inside itself — renewal has to happen on the official state site, where you pay the state directly. What the wallet <em>does</em> do is put you one tap away, with everything you need in front of you.</p>
+    <ol class="steps" style="margin-top:12px">
+      <li><span class="num">1</span><div><b>Store the registration card by photo</b><span>Add a <strong>Registration</strong> card (or add the details to your Auto card) — snap a photo of the registration card and save the plate number, VIN, title number, and expiration date. It sits right next to your auto insurance card.</span></div></li>
+      <li><span class="num">2</span><div><b>Tap “Renew at PennDOT” on the card</b><span>Every Auto and Registration card carries a direct button to PennDOT's official vehicle services. Tap it, enter the plate / title / VIN from your wallet card, and renew on the state site. Pennsylvania drivers use PennDOT; if your vehicle is registered in another state, use that state's DMV link below.</span></div></li>
+      <li><span class="num">3</span><div><b>Get flagged before it expires</b><span>Registration expirations show in “Coming up for renewal” alongside your policies — flagged 60 days out, so you can renew before a stop or a fine.</span></div></li>
+    </ol>
+    <div class="card-actions" style="margin-top:14px">
+      <a class="btn btn-navy btn-sm" href="https://www.pa.gov/agencies/penndot.html" target="_blank" rel="noopener">PennDOT — official site ↗</a>
+      <a class="btn btn-outline btn-sm" href="https://www.pa.gov/services/penndot/renew-a-vehicle-registration.html" target="_blank" rel="noopener">Renew PA vehicle registration ↗</a>
+      <a class="btn btn-outline btn-sm" href="https://www.pa.gov/services/penndot/renew-a-drivers-license-or-photo-id.html" target="_blank" rel="noopener">Renew PA license / photo ID ↗</a>
+      <a class="btn btn-outline btn-sm" href="https://www.usa.gov/motor-vehicle-services" target="_blank" rel="noopener">Other states — find your DMV ↗</a>
+    </div>
+    <p class="fine">Safety note: only renew on a <strong>pa.gov</strong> address for Pennsylvania. Sites that charge extra “service fees” to renew a PA registration are not PennDOT. The same rule applies to every card in this wallet — buttons always go to the company's or agency's own official site, never a look-alike.</p>
+  </section>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="howH">
+      <h2 id="howH">How the wallet works</h2>
+      <ol class="steps">
+        <li><span class="num">1</span><div><b>Snap it, don't type it — for every kind of card</b><span>Take a photo of any card: auto insurance, registration, home declarations page, health card (front <em>and</em> back), dental card, prescription / Rx card, life policy, or gym membership. The wallet reads the company, account / member number, and dates off the photo, fills the form in, and <strong>keeps that photo on the saved card</strong> so you can pull it up at the doctor, dentist, pharmacy, or dealer — you just check it and save.</span></div></li>
+        <li><span class="num">2</span><div><b>Add anything, from anyone</b><span>It doesn't have to be a policy you bought here. If you pay for it or carry the card, it belongs in your wallet — car, registration, house, health, dental, prescriptions, life, gym, business cover, even a warranty.</span></div></li>
+        <li><span class="num">3</span><div><b>Every account number, connected to its servicing company</b><span>Every card stores the policy / member / account number <em>and</em> links out to that company's own website and phone — pay a bill, file a claim, check a prescription, pull ID cards, or manage a gym membership without hunting for the address. Companies we don't recognize get a “find it online” link instead.</span></div></li>
+        <li><span class="num">4</span><div><b>Watch renewals before they surprise you</b><span>Anything expiring in the next 60 days — policies <em>and</em> vehicle registrations — is flagged right on the card, so you have time to compare or renew — not just pay.</span></div></li>
+        <li><span class="num">5</span><div><b>Move it by email — one tap back in</b><span>Tap “Email my wallet to me” and enter your own email address. The email you send yourself carries a blue “Import my wallet into the app” link. On any phone, open that email and tap the link — this app opens with your policies already loaded. The wallet file still downloads as a backup copy.</span></div></li>
+      </ol>
+      <p class="fine">Reading happens right on your phone — the photo is never uploaded to us. A downsized copy stays on the card in this wallet and in the wallet file you download, so you can show the card wherever you are; photos are left out of the email import link because they would make it too long. A clear, straight-on photo in good light reads best; a screenshot of a digital card works too. For health, dental, and prescription cards, scan the front first, then scan the back as a second card or add the back's numbers (group, BIN / PCN) by hand — that's where pharmacies and dentists look.</p>
+    </section>
+
+    <div>
+      <section class="panel" aria-labelledby="renH">
+        <h2 id="renH">Coming up for renewal</h2>
+        <p id="renewEmpty">Add a policy or registration with an end / renewal / expiration date and it will show up here, soonest first.</p>
+        <ul class="renew-list" id="renewList"></ul>
+      </section>
+
+      <section class="panel" style="margin-top:14px" aria-labelledby="planH">
+        <h2 id="planH">What it costs</h2>
+        <p>My Insurance Wallet is part of the Insurance Universe family, run by C Dopson Insurance Group.</p>
+        <div class="price-row">
+          <div class="price"><b>Free</b><span>for C Dopson Insurance Group customers — the wallet is included with your policies</span></div>
+          <div class="price"><b>$5 / month</b><span>for everyone else — every policy, every company, one wallet</span></div>
+        </div>
+        <p class="fine">Questions about a policy in your wallet, or want a second look at a renewal? Call C Dopson Insurance Group, Monday–Friday 10 AM–5 PM; evenings and weekends by appointment.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel mail-panel" aria-labelledby="mailH">
+    <h2 id="mailH">✉️ Your wallet, through your email</h2>
+    <p>Your wallet is saved on this phone — email is how you back it up and move it to another phone. Put <strong>your own email address</strong> in below and tap the button: your email app opens addressed to you, with your wallet inside it. Nothing goes to us — the email goes from you, to you.</p>
+    <label for="userEmail" style="margin-top:4px">Your email address
+      <span style="font-weight:400;color:var(--muted)"> — the wallet email will be addressed here</span>
+    </label>
+    <div class="email-row">
+      <input id="userEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-label="Your email address">
+      <button class="btn btn-navy" id="emailWalletBtn2" type="button">✉️ Email my wallet to me</button>
+    </div>
+    <div class="import-link-note"><b>How the link works:</b> the email carries a blue link — <strong>“Import my wallet into the app.”</strong> Open that email on any phone and tap the link, and the wallet comes <strong>right into this app</strong> — no downloading or picking files. The email also carries a short import code you can paste in under “Import from email,” and the wallet file still downloads here as a backup.</div>
+    <div class="mail-actions">
+      <button class="btn btn-outline" id="importEmailBtn2" type="button">📥 Import from email</button>
+      <button class="btn btn-outline" id="exportBtn2" type="button">Download my wallet</button>
+    </div>
+    <p class="fine" style="margin-top:12px">Already have the email open? Jump straight to your inbox:</p>
+    <div class="mail-links">
+      <a class="mail-link" href="https://mail.google.com/" target="_blank" rel="noopener">Gmail ↗</a>
+      <a class="mail-link" href="https://outlook.live.com/mail/" target="_blank" rel="noopener">Outlook ↗</a>
+      <a class="mail-link" href="https://mail.yahoo.com/" target="_blank" rel="noopener">Yahoo Mail ↗</a>
+      <a class="mail-link" href="https://www.icloud.com/mail/" target="_blank" rel="noopener">iCloud Mail ↗</a>
+    </div>
+    <p class="fine">In your inbox, search for <strong>“My Insurance Wallet”</strong> — that's the subject line the app puts on the email. Tap the import link in that message, and your policies load right here.</p>
+  </section>
+
+  <footer>
+    <p class="brand-line">My Insurance Wallet is part of <a href="https://getinsuranceuniverse.com" target="_blank" rel="noopener">Insurance Universe</a> by C Dopson Insurance Group. <a href="https://getinsuranceuniverse.com" target="_blank" rel="noopener">Get a quote</a></p>
+    <p>My Insurance Wallet stores the details <em>you</em> enter, for your own reference. Always confirm cover, dates, and amounts against the policy documents your company issued.</p>
+  </footer>
+</div>
+
+<!-- Add / Edit dialog -->
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form method="dialog" class="sheet" id="policyForm" novalidate>
+    <h2 id="dlgTitle">Add a card</h2>
+    <p class="sub">Only the type and company are required. Fill in as much as you have — you can edit it any time.</p>
+    <p class="sub" id="typeHint" style="background:var(--surface-2);border-radius:10px;padding:10px 12px"></p>
+    <div class="scan-box" id="scanBox">
+      <h3 id="scanTitle">📸 Card photo slot — add the photo for this card</h3>
+      <p id="scanHelp">Photograph the card for whatever you're adding: auto insurance or registration card, home declarations page, health / dental / prescription card (front first — the back often has the group and pharmacy numbers), life policy page, or gym membership card. We'll read it, fill in the form below, <strong>keep the photo on the saved card</strong>, and link the card to that company's site.</p>
+      <div class="scan-actions">
+        <label class="btn btn-gold btn-sm" for="photoInput" style="cursor:pointer">Take / choose a photo</label>
+        <input class="hidden" type="file" id="photoInput" accept="image/*" capture="environment">
+        <button class="btn btn-outline btn-sm hidden" type="button" id="scanAgainBtn">Scan a different photo</button>
+        <button class="btn btn-outline btn-sm hidden" type="button" id="removePhotoBtn">Remove photo</button>
+      </div>
+      <div class="scan-preview hidden" id="scanPreviewWrap"><img id="scanPreview" alt="Photo of your insurance card you picked to scan"></div>
+      <p class="web-hint" id="photoKeepNote">The photo you add here stays on the card in this wallet — saved on this device and in the wallet file you download. Photos are not included in the email import link (it would make the link too long) — use the downloaded file to move photos to another phone.</p>
+      <p class="scan-status hidden" id="scanStatus" role="status"></p>
+      <div class="scan-found" id="scanFound"></div>
+      <details class="scan-raw hidden" id="scanRawWrap"><summary>See the text we read — tap to check or copy anything we missed</summary><pre id="scanRaw"></pre></details>
+    </div>
+    <p class="err" id="formErr" role="alert"></p>
+    <input type="hidden" id="fId">
+    <div class="form-grid">
+      <label>Type *
+        <select id="fType" required>
+          <option value="Auto">Auto insurance</option>
+          <option value="Registration">Vehicle registration</option>
+          <option value="Home">Home insurance</option>
+          <option value="Renters">Renters</option>
+          <option value="Life">Life insurance</option>
+          <option value="Health">Health insurance</option>
+          <option value="Dental">Dental</option>
+          <option value="Prescription">Prescriptions (Rx)</option>
+          <option value="Gym">Gym membership</option>
+          <option value="Business">Business / Commercial</option>
+          <option value="Umbrella">Umbrella</option>
+          <option value="Flood">Flood</option>
+          <option value="Pet">Pet</option>
+          <option value="Other">Other</option>
+        </select>
+      </label>
+      <label>Company / servicing company *
+        <input id="fCarrier" type="text" placeholder="e.g. Progressive, Delta Dental, CVS Caremark, Planet Fitness…" autocomplete="off" required>
+        <span class="web-hint" id="carrierHint"></span>
+      </label>
+      <label>Servicing company website
+        <input id="fWebsite" type="url" placeholder="Filled in automatically when we know the company" autocomplete="off" inputmode="url">
+        <span class="web-hint">Shown as a link on the card — pay, file a claim, check coverage, or manage the account.</span>
+      </label>
+      <label>Policy / account number
+        <input id="fNumber" type="text" placeholder="Policy, account, or membership no. as shown on the card" autocomplete="off">
+      </label>
+      <label>Member ID <small>(health / dental / Rx / gym)</small>
+        <input id="fMemberId" type="text" placeholder="Member ID on the front of the card" autocomplete="off">
+      </label>
+      <label>Group / plan details <small>(group no., Rx BIN / PCN, plan name)</small>
+        <input id="fGroup" type="text" placeholder="e.g. Group 12345 · BIN 610014 · PCN …" autocomplete="off">
+      </label>
+      <label>Plate / title no. <small>(auto &amp; registration)</small>
+        <input id="fPlate" type="text" placeholder="e.g. Plate ABC-1234 · Title no. …" autocomplete="off">
+      </label>
+      <label>Who / what it covers
+        <input id="fHolder" type="text" placeholder="e.g. 2021 Camry · 887 Main St · Family plan · Timothy D." autocomplete="off">
+      </label>
+      <label>Start date
+        <input id="fStart" type="date">
+      </label>
+      <label>End / renewal date
+        <input id="fEnd" type="date">
+      </label>
+      <label>Premium amount
+        <input id="fPremium" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+      </label>
+      <label>Premium is paid
+        <select id="fFreq">
+          <option value="year">Per year</option>
+          <option value="month">Per month</option>
+          <option value="6mo">Every 6 months</option>
+          <option value="once">One-time</option>
+        </select>
+      </label>
+      <label>Agent or broker <small>(optional)</small>
+        <input id="fAgent" type="text" placeholder="Name or agency" autocomplete="off">
+      </label>
+      <label>Phone to call <small>(claims / agent)</small>
+        <input id="fPhone" type="tel" placeholder="e.g. 1-800-…" autocomplete="tel">
+      </label>
+      <label class="span2">Notes
+        <textarea id="fNotes" placeholder="Deductible, copays, pharmacy, coverage notes, where the paperwork lives…"></textarea>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="button" id="cancelBtn">Cancel</button>
+      <button class="btn btn-navy" type="submit" id="saveBtn">Save to wallet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Import from email dialog -->
+<dialog id="mailDlg" aria-labelledby="mailDlgTitle">
+  <div class="sheet">
+    <h2 id="mailDlgTitle">Import from your email</h2>
+    <p class="sub">Fastest way: open the wallet email and tap its import link — it brings the wallet right into the app. If you're already here, use one of the options below.</p>
+    <ol class="steps" style="margin-bottom:6px">
+      <li><span class="num">1</span><div><b>Open your email</b><span>Use one of the inbox buttons below, or open your Mail app. Search for <strong>“My Insurance Wallet”</strong>.</span></div></li>
+      <li><span class="num">2</span><div><b>Tap the import link in the email</b><span>The email has a blue link — <strong>“Import my wallet into the app.”</strong> Tap it and your policies load right here. Done.</span></div></li>
+      <li><span class="num">3</span><div><b>Or paste the import code</b><span>No link? The same email includes an import code. Copy it, paste it in the box below, and tap “Import the code.” A saved wallet file works too — use the gold button.</span></div></li>
+    </ol>
+    <div class="mail-links">
+      <a class="mail-link" href="https://mail.google.com/" target="_blank" rel="noopener">Gmail ↗</a>
+      <a class="mail-link" href="https://outlook.live.com/mail/" target="_blank" rel="noopener">Outlook ↗</a>
+      <a class="mail-link" href="https://mail.yahoo.com/" target="_blank" rel="noopener">Yahoo Mail ↗</a>
+      <a class="mail-link" href="https://www.icloud.com/mail/" target="_blank" rel="noopener">iCloud Mail ↗</a>
+    </div>
+    <div class="paste-box">
+      <label for="pasteCode">Paste the import link or code from the email
+        <textarea id="pasteCode" placeholder="Paste the whole link from the email, or just the import code under it…" autocomplete="off" spellcheck="false"></textarea>
+      </label>
+      <p class="err" id="pasteErr" role="alert"></p>
+      <div class="form-actions" style="margin-top:10px">
+        <button class="btn btn-navy" type="button" id="pasteImportBtn">Import the code</button>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="button" id="mailCancel">Close</button>
+      <label class="btn btn-gold" for="importFile" style="cursor:pointer;flex:1 1 auto">📥 Pick the wallet file instead</label>
+    </div>
+    <p class="fine">Importing replaces the wallet currently shown with the one from the email. If this phone already has policies you want to keep, email this wallet to yourself first as a backup.</p>
+  </div>
+</dialog>
+
+<!-- Delete confirm dialog -->
+<dialog id="delDlg" aria-labelledby="delTitle">
+  <div class="sheet">
+    <h2 id="delTitle">Remove this policy?</h2>
+    <p class="sub" id="delText"></p>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="button" id="delCancel">Keep it</button>
+      <button class="btn btn-danger" type="button" id="delConfirm">Remove policy</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var TYPES = [
+    {id:"All", icon:"🗂️"},
+    {id:"Auto", icon:"🚗"},
+    {id:"Registration", icon:"🪪"},
+    {id:"Home", icon:"🏠"},
+    {id:"Renters", icon:"🔑"},
+    {id:"Life", icon:"🛡️"},
+    {id:"Health", icon:"🩺"},
+    {id:"Dental", icon:"🦷"},
+    {id:"Prescription", icon:"💊"},
+    {id:"Gym", icon:"🏋️"},
+    {id:"Business", icon:"🏢"},
+    {id:"Umbrella", icon:"☂️"},
+    {id:"Flood", icon:"🌊"},
+    {id:"Pet", icon:"🐾"},
+    {id:"Other", icon:"📄"}
+  ];
+  var TYPE_LABEL = {Auto:"Auto insurance", Registration:"Vehicle registration", Home:"Home insurance", Renters:"Renters insurance", Life:"Life insurance", Health:"Health insurance", Dental:"Dental", Prescription:"Prescriptions (Rx)", Gym:"Gym membership", Business:"Business insurance", Umbrella:"Umbrella insurance", Flood:"Flood insurance", Pet:"Pet insurance", Other:"Card"};
+  function typeLabel(t){ return TYPE_LABEL[t] || (t+" insurance"); }
+  var TYPE_HINTS = {
+    Auto:"Auto: add the insurance card photo, policy number, VIN and plate. The card gets a company link plus a “Renew at PennDOT” button for registration.",
+    Registration:"Registration: snap the registration card. Save plate, title no. and expiration — renewal itself happens on PennDOT's official site via the button on the card. The wallet never takes your PennDOT login.",
+    Home:"Home: snap the declarations (dec) page photo. Save the policy number, property address in “Who / what it covers,” and renewal date — the card links straight to the home company's site for bills, claims and documents.",
+    Health:"Health: snap the front of the health card, then add the back's numbers by hand if needed. Save Member ID and Group no. — that's what doctors and hospitals ask for.",
+    Dental:"Dental: snap the dental card (front and back if there are two). Save Member ID and Group no. — that's what the dentist's office asks for.",
+    Prescription:"Prescriptions: use the Rx card or the pharmacy numbers on the back of your health card. Save Member ID plus Rx BIN, PCN and Group — that's exactly what the pharmacy types in.",
+    Life:"Life: save the policy number, beneficiary note in Notes, and the company's claims phone. The card links to the life company's site.",
+    Gym:"Gym: snap the membership card or app screenshot. Save the member / account number — the card links to the gym's site to manage billing and freezes.",
+    Business:"Business: save the policy number and certificate details in Notes. The card links to the carrier for certificates and claims.",
+    Renters:"Renters: save the policy number and property address.", Umbrella:"Umbrella: save the policy number and what it sits over in Notes.", Flood:"Flood: save the policy number and property address.", Pet:"Pet: save the policy / account number and pet name in “Who / what it covers.”", Other:"Save the account number and the servicing company's name — the card links to that company."
+  };
+  var TYPE_PHOTO = {
+    Auto:"📸 Auto card photo slot — insurance card (and registration if you have it)",
+    Registration:"📸 Registration photo slot — registration card, front",
+    Home:"📸 Home policy photo slot — declarations (dec) page",
+    Health:"📸 Health card photo slot — front of the card (add the back as a second card if it has numbers)",
+    Dental:"📸 Dental card photo slot — front of the card (back too if it carries the group no.)",
+    Prescription:"📸 Prescription card photo slot — Rx card, or the pharmacy numbers on the back of your health card",
+    Life:"📸 Life policy photo slot — policy page showing the policy number",
+    Gym:"📸 Gym membership photo slot — membership card or app screenshot",
+    Business:"📸 Business policy photo slot — declarations page",
+    Renters:"📸 Renters policy photo slot — declarations page", Umbrella:"📸 Umbrella policy photo slot — declarations page", Flood:"📸 Flood policy photo slot — declarations page", Pet:"📸 Pet policy photo slot — policy page", Other:"📸 Card photo slot — front of the card"
+  };
+  function iconFor(t){ for(var i=0;i<TYPES.length;i++){ if(TYPES[i].id===t) return TYPES[i].icon; } return "📄"; }
+  var currentPhoto = ""; // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
+
+  // Known companies -> official website. Matched on the name as typed / read off a card.
+  var COMPANIES = [
+    {name:"Progressive", url:"https://www.progressive.com", aliases:["progressive"]},
+    {name:"State Farm", url:"https://www.statefarm.com", aliases:["state farm"]},
+    {name:"GEICO", url:"https://www.geico.com", aliases:["geico","government employees insurance"]},
+    {name:"Allstate", url:"https://www.allstate.com", aliases:["allstate"]},
+    {name:"USAA", url:"https://www.usaa.com", aliases:["usaa"]},
+    {name:"Liberty Mutual", url:"https://www.libertymutual.com", aliases:["liberty mutual","liberty"]},
+    {name:"Farmers Insurance", url:"https://www.farmers.com", aliases:["farmers insurance","farmers"]},
+    {name:"Nationwide", url:"https://www.nationwide.com", aliases:["nationwide"]},
+    {name:"Travelers", url:"https://www.travelers.com", aliases:["travelers"]},
+    {name:"The Hartford", url:"https://www.thehartford.com", aliases:["hartford","the hartford"]},
+    {name:"American Family", url:"https://www.amfam.com", aliases:["american family","amfam"]},
+    {name:"Erie Insurance", url:"https://www.erieinsurance.com", aliases:["erie insurance","erie"]},
+    {name:"Auto-Owners Insurance", url:"https://www.auto-owners.com", aliases:["auto-owners","auto owners"]},
+    {name:"Safeco", url:"https://www.safeco.com", aliases:["safeco"]},
+    {name:"Mercury Insurance", url:"https://www.mercuryinsurance.com", aliases:["mercury insurance","mercury"]},
+    {name:"Kemper", url:"https://www.kemper.com", aliases:["kemper","infinity insurance"]},
+    {name:"Foremost Insurance", url:"https://www.foremost.com", aliases:["foremost"]},
+    {name:"Bristol West", url:"https://www.bristolwest.com", aliases:["bristol west"]},
+    {name:"Hiscox", url:"https://www.hiscox.com", aliases:["hiscox"]},
+    {name:"USLI", url:"https://www.usli.com", aliases:["usli","united states liability"]},
+    {name:"NEXT Insurance", url:"https://www.nextinsurance.com", aliases:["next insurance"]},
+    {name:"Chubb", url:"https://www.chubb.com", aliases:["chubb"]},
+    {name:"Philadelphia Insurance (PHLY)", url:"https://www.phly.com", aliases:["philadelphia insurance","phly"]},
+    {name:"National General", url:"https://www.nationalgeneral.com", aliases:["national general"]},
+    {name:"The General", url:"https://www.thegeneral.com", aliases:["the general"]},
+    {name:"Esurance", url:"https://www.esurance.com", aliases:["esurance"]},
+    {name:"MetLife", url:"https://www.metlife.com", aliases:["metlife","met life"]},
+    {name:"Prudential", url:"https://www.prudential.com", aliases:["prudential"]},
+    {name:"New York Life", url:"https://www.newyorklife.com", aliases:["new york life"]},
+    {name:"Northwestern Mutual", url:"https://www.northwesternmutual.com", aliases:["northwestern mutual"]},
+    {name:"Aetna", url:"https://www.aetna.com", aliases:["aetna"]},
+    {name:"Cigna", url:"https://www.cigna.com", aliases:["cigna"]},
+    {name:"UnitedHealthcare", url:"https://www.uhc.com", aliases:["unitedhealthcare","united healthcare","uhc"]},
+    {name:"Anthem / Blue Cross Blue Shield", url:"https://www.anthem.com", aliases:["anthem","blue cross","blue shield","bcbs"]},
+    {name:"Kaiser Permanente", url:"https://www.kp.org", aliases:["kaiser"]},
+    {name:"Humana", url:"https://www.humana.com", aliases:["humana"]},
+    {name:"Aflac", url:"https://www.aflac.com", aliases:["aflac"]},
+    {name:"Guardian Life", url:"https://www.guardianlife.com", aliases:["guardian"]},
+    {name:"Lincoln Financial", url:"https://www.lfg.com", aliases:["lincoln financial","lincoln"]},
+    {name:"Principal Financial", url:"https://www.principal.com", aliases:["principal"]},
+    {name:"AAA Insurance", url:"https://www.aaa.com", aliases:["aaa"]},
+    {name:"Amica", url:"https://www.amica.com", aliases:["amica"]},
+    {name:"Hanover Insurance", url:"https://www.hanover.com", aliases:["hanover"]},
+    {name:"Cincinnati Insurance", url:"https://www.cinfin.com", aliases:["cincinnati insurance"]},
+    {name:"Westfield Insurance", url:"https://www.westfieldinsurance.com", aliases:["westfield"]},
+    {name:"Selective Insurance", url:"https://www.selective.com", aliases:["selective"]},
+    {name:"Markel", url:"https://www.markel.com", aliases:["markel"]},
+    {name:"Kinsale Insurance", url:"https://www.kinsaleins.com", aliases:["kinsale"]},
+    {name:"Steadily", url:"https://www.steadily.com", aliases:["steadily"]},
+    {name:"Obie", url:"https://www.obieinsurance.com", aliases:["obie"]},
+    {name:"Lemonade", url:"https://www.lemonade.com", aliases:["lemonade"]},
+    {name:"Root Insurance", url:"https://www.joinroot.com", aliases:["root insurance"]},
+    {name:"Clearcover", url:"https://www.clearcover.com", aliases:["clearcover"]},
+    {name:"PennDOT (PA)", url:"https://www.pa.gov/agencies/penndot.html", aliases:["penndot","penn dot","pa dmv","pennsylvania dmv","pa department of transportation"]},
+    {name:"Delta Dental", url:"https://www.deltadental.com", aliases:["delta dental"]},
+    {name:"Delta Dental of Pennsylvania", url:"https://www.deltadentalins.com", aliases:["delta dental of pennsylvania"]},
+    {name:"United Concordia Dental", url:"https://www.unitedconcordia.com", aliases:["united concordia"]},
+    {name:"Dominion National (Dental)", url:"https://www.dominionnational.com", aliases:["dominion national","dominion dental"]},
+    {name:"Independence Blue Cross", url:"https://www.ibx.com", aliases:["independence blue cross","ibx","independence"]},
+    {name:"Highmark Blue Shield", url:"https://www.highmark.com", aliases:["highmark"]},
+    {name:"UPMC Health Plan", url:"https://www.upmchealthplan.com", aliases:["upmc health plan","upmc"]},
+    {name:"Geisinger Health Plan", url:"https://www.geisinger.org/health-plan", aliases:["geisinger"]},
+    {name:"Capital Blue Cross", url:"https://www.capbluecross.com", aliases:["capital blue cross","capital bluecross"]},
+    {name:"CVS Caremark (Rx)", url:"https://www.caremark.com", aliases:["caremark","cvs caremark","cvs health"]},
+    {name:"Express Scripts (Rx)", url:"https://www.express-scripts.com", aliases:["express scripts"]},
+    {name:"OptumRx (Rx)", url:"https://www.optumrx.com", aliases:["optumrx","optum rx"]},
+    {name:"CVS Pharmacy", url:"https://www.cvs.com", aliases:["cvs pharmacy","cvs"]},
+    {name:"Walgreens Pharmacy", url:"https://www.walgreens.com", aliases:["walgreens"]},
+    {name:"Rite Aid Pharmacy", url:"https://www.riteaid.com", aliases:["rite aid"]},
+    {name:"Planet Fitness", url:"https://www.planetfitness.com", aliases:["planet fitness"]},
+    {name:"LA Fitness", url:"https://www.lafitness.com", aliases:["la fitness","esporta fitness"]},
+    {name:"Anytime Fitness", url:"https://www.anytimefitness.com", aliases:["anytime fitness"]},
+    {name:"YMCA", url:"https://www.ymca.org", aliases:["ymca","the y"]},
+    {name:"Gold's Gym", url:"https://www.goldsgym.com", aliases:["gold's gym","golds gym"]},
+    {name:"Crunch Fitness", url:"https://www.crunch.com", aliases:["crunch fitness","crunch"]},
+    {name:"Life Time Fitness", url:"https://www.lifetime.life", aliases:["life time","lifetime fitness"]}
+  ];
+  function normName(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim(); }
+  function findCompany(text){
+    var n=" "+normName(text)+" ";
+    var best=null;
+    COMPANIES.forEach(function(c){
+      c.aliases.forEach(function(a){
+        if(n.indexOf(" "+a+" ")>-1 || normName(text)===a){ if(!best || a.length>best._len) best={name:c.name,url:c.url,_len:a.length}; }
+      });
+    });
+    return best;
+  }
+  function websiteFor(p){
+    if(p.website) return p.website;
+    var c=findCompany(p.carrier||""); return c?c.url:"";
+  }
+  function searchLinkFor(carrier){
+    return "https://www.google.com/search?q="+encodeURIComponent((carrier||"insurance")+" insurance official website");
+  }
+  function domainOf(url){ try{ return new URL(url).hostname.replace(/^www\./,""); }catch(e){ return url; } }
+
+  var policies = []; // saved on this device (localStorage) + downloadable wallet file
+  var filter = "All";
+  var deleteId = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var grid=$("grid"), empty=$("empty"), noResults=$("noResults");
+
+  // ---- On-device saving (self-hosted copy only) ----
+  // The wallet persists its cards — including each card's downscaled photo
+  // thumbnail — in this browser's localStorage, so the wallet is still here
+  // when the page is reopened. An opened #import= link replaces the stored
+  // copy (see importFromLink below). The downloadable / emailed wallet file
+  // remains the backup and the way to move the wallet to another device.
+  var WALLET_STORAGE_KEY = "my-insurance-wallet:v1";
+  var storageSaveFailed = false;
+  function showStorageNotice(){
+    var n=$("storageNotice");
+    if(!n) return;
+    n.textContent="This device's wallet storage is full, so your latest changes could not be saved on this device. Download your wallet file now (tap \u201CDownload my wallet\u201D above) to keep a copy, and remove a card or photo you no longer need to make room.";
+    n.classList.remove("hidden");
+  }
+  function hideStorageNotice(){
+    var n=$("storageNotice");
+    if(n){ n.textContent=""; n.classList.add("hidden"); }
+  }
+  function saveWalletToDevice(){
+    try{
+      window.localStorage.setItem(WALLET_STORAGE_KEY, JSON.stringify({app:"My Insurance Wallet", saved:new Date().toISOString(), policies:policies}));
+      if(storageSaveFailed){ storageSaveFailed=false; hideStorageNotice(); }
+      return true;
+    }catch(e){
+      storageSaveFailed=true;
+      showStorageNotice();
+      return false;
+    }
+  }
+  function cleanStoredPolicies(arr){
+    if(!Array.isArray(arr)) return null;
+    var clean=arr.filter(function(p){ return p && p.carrier && p.type; }).map(function(p){
+      var copy={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)) copy[k]=p[k]; }
+      if(copy.photo && (!/^data:image\//.test(copy.photo) || copy.photo.length>900000)) delete copy.photo;
+      copy.id=copy.id || ("p"+Date.now().toString(36)+Math.floor(Math.random()*99999));
+      return copy;
+    });
+    return clean;
+  }
+  function loadWalletFromDevice(){
+    // An #import= link in the address is handled by importFromLink below and
+    // must win over the stored copy, so don't load over it here.
+    if(/^#import=/.test(window.location.hash||"")) return false;
+    try{
+      var raw=window.localStorage.getItem(WALLET_STORAGE_KEY);
+      if(!raw) return false;
+      var data=JSON.parse(raw);
+      var clean=cleanStoredPolicies(Array.isArray(data) ? data : data.policies);
+      if(!clean) return false;
+      policies=clean;
+      return true;
+    }catch(e){ return false; }
+  }
+  loadWalletFromDevice();
+
+  // Build filter chips
+  var chips=$("chips");
+  TYPES.forEach(function(t){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.textContent=t.icon+" "+t.id;
+    b.setAttribute("aria-pressed", t.id==="All" ? "true":"false");
+    b.addEventListener("click", function(){
+      filter=t.id;
+      Array.prototype.forEach.call(chips.children, function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      render();
+    });
+    chips.appendChild(b);
+  });
+
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function money(n){ return "$"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0}); }
+  function annual(p){
+    var v=Number(p.premium)||0;
+    if(p.freq==="month") return v*12;
+    if(p.freq==="6mo") return v*2;
+    return v;
+  }
+  function fmtDate(iso){
+    if(!iso) return "—";
+    var d=new Date(iso+"T12:00:00");
+    if(isNaN(d)) return iso;
+    return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+  }
+  function statusOf(p){
+    if(!p.end) return {cls:"pill-none", label:"No renewal date"};
+    var today=new Date(); today.setHours(0,0,0,0);
+    var end=new Date(p.end+"T00:00:00");
+    var days=Math.round((end-today)/86400000);
+    if(days<0) return {cls:"pill-expired", label:"Ended "+Math.abs(days)+"d ago", days:days};
+    if(days<=60) return {cls:"pill-soon", label:"Renews in "+days+"d", days:days};
+    return {cls:"pill-active", label:"Active", days:days};
+  }
+
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+
+  function render(){
+    // Every change funnels through render(), so persisting here saves every
+    // add, edit, delete, and import to this device.
+    saveWalletToDevice();
+    var q=$("search").value.trim().toLowerCase();
+    var sort=$("sort").value;
+    var list=policies.filter(function(p){
+      if(filter!=="All" && p.type!==filter) return false;
+      if(!q) return true;
+      return (p.carrier+" "+p.number+" "+p.holder+" "+p.type+" "+p.agent+" "+(p.memberId||"")+" "+(p.groupNo||"")+" "+(p.plate||"")).toLowerCase().indexOf(q)>-1;
+    });
+    list.sort(function(a,b){
+      if(sort==="carrier") return a.carrier.localeCompare(b.carrier);
+      if(sort==="premium") return annual(b)-annual(a);
+      if(sort==="type") return a.type.localeCompare(b.type) || a.carrier.localeCompare(b.carrier);
+      // renewal: dated first, soonest first
+      if(!a.end && !b.end) return a.carrier.localeCompare(b.carrier);
+      if(!a.end) return 1; if(!b.end) return -1;
+      return a.end<b.end ? -1 : (a.end>b.end ? 1 : 0);
+    });
+
+    // Stats always reflect the whole wallet, not the filter
+    var soon=0, total=0;
+    policies.forEach(function(p){ var s=statusOf(p); if(s.days!=null && s.days>=0 && s.days<=60) soon++; total+=annual(p); });
+    $("statCount").textContent=policies.length;
+    $("statSoon").textContent=soon;
+    $("statPremium").textContent=money(total);
+    $("countLine").textContent = policies.length===0 ? "Nothing stored yet"
+      : list.length===policies.length ? policies.length+(policies.length===1?" policy":" policies")+" stored"
+      : "Showing "+list.length+" of "+policies.length;
+
+    empty.classList.toggle("hidden", policies.length>0);
+    noResults.classList.toggle("hidden", !(policies.length>0 && list.length===0));
+
+    grid.innerHTML="";
+    list.forEach(function(p){
+      var s=statusOf(p);
+      var card=document.createElement("article");
+      card.className="card";
+      var freqLabel = p.freq==="month" ? "/mo" : p.freq==="6mo" ? "/6 mo" : p.freq==="once" ? " one-time" : "/yr";
+      var site = websiteFor(p);
+      var siteHref = site || searchLinkFor(p.carrier);
+      var siteLabel = site ? ("🌐 "+esc(p.carrier)+" website ↗") : "🔎 Find "+esc(p.carrier)+" online ↗";
+      var isReg = (p.type==="Registration" || p.type==="Auto");
+      var acctLabel = p.type==="Gym" ? "Member / acct no." : p.type==="Registration" ? "Registration no." : (p.type==="Health"||p.type==="Dental"||p.type==="Prescription") ? "Account / policy no." : "Policy / acct no.";
+      var termLabel = p.type==="Registration" ? "Expires" : "Term";
+      var termVal = p.type==="Registration" ? fmtDate(p.end) : (fmtDate(p.start)+' → '+fmtDate(p.end));
+      var premLabel = p.type==="Gym" ? "Dues" : "Premium";
+      card.innerHTML =
+        (p.photo ? '<figure class="card-photo" style="margin-top:-18px"><img src="'+esc(p.photo)+'" alt="'+esc(typeLabel(p.type))+' card photo for '+esc(p.carrier)+'"><figcaption><span>Card photo on file</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>' : "")+
+        '<div class="card-top"><div class="icon" aria-hidden="true">'+iconFor(p.type)+'</div>'+
+        '<div><h3>'+esc(typeLabel(p.type))+'</h3><div class="carrier">'+esc(p.carrier)+'</div></div>'+
+        '<span class="pill '+s.cls+'">'+esc(s.label)+'</span></div>'+
+        '<dl class="meta">'+
+        '<div><dt>'+esc(acctLabel)+'</dt><dd>'+esc(p.number||"—")+'</dd></div>'+
+        (p.memberId? '<div><dt>Member ID</dt><dd>'+esc(p.memberId)+'</dd></div>':"")+
+        (p.groupNo? '<div><dt>Group / Rx</dt><dd>'+esc(p.groupNo)+'</dd></div>':"")+
+        (p.plate? '<div><dt>Plate / title</dt><dd>'+esc(p.plate)+'</dd></div>':"")+
+        '<div><dt>Covers</dt><dd>'+esc(p.holder||"—")+'</dd></div>'+
+        '<div><dt>'+esc(termLabel)+'</dt><dd>'+esc(termVal)+'</dd></div>'+
+        '<div><dt>'+esc(premLabel)+'</dt><dd>'+(p.premium? money(p.premium)+freqLabel : "—")+'</dd></div>'+
+        (p.agent? '<div><dt>Agent</dt><dd>'+esc(p.agent)+'</dd></div>':"")+
+        (p.phone? '<div><dt>Call</dt><dd>'+esc(p.phone)+'</dd></div>':"")+
+        '<div><dt>Servicing company</dt><dd><a class="carrier-link" href="'+esc(siteHref)+'" target="_blank" rel="noopener">'+esc(site?domainOf(site):"Search the web")+' ↗</a></dd></div>'+
+        '</dl>'+
+        (p.notes? '<div class="notes">'+esc(p.notes)+'</div>':"")+
+        '<div class="card-actions">'+
+        '<a class="btn btn-navy btn-sm" href="'+esc(siteHref)+'" target="_blank" rel="noopener">'+siteLabel+'</a>'+
+        (isReg? '<a class="btn btn-outline btn-sm" href="https://www.pa.gov/services/penndot/renew-a-vehicle-registration.html" target="_blank" rel="noopener">Renew at PennDOT ↗</a>':"")+
+        (p.phone? '<a class="btn btn-outline btn-sm" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">Call</a>':"")+
+        '<button class="btn btn-outline btn-sm" data-act="edit">Edit</button>'+
+        '<button class="btn btn-danger btn-sm" data-act="del">Remove</button>'+
+        '</div>';
+      card.querySelector('[data-act="edit"]').addEventListener("click", function(){ openForm(p); });
+      card.querySelector('[data-act="del"]').addEventListener("click", function(){
+        deleteId=p.id;
+        $("delText").textContent = "Remove your "+p.type+" policy with "+p.carrier+(p.number? " ("+p.number+")":"")+" from the wallet? This can't be undone — download your wallet first if you want a copy.";
+        $("delDlg").showModal();
+      });
+      grid.appendChild(card);
+    });
+
+    // Renewal panel
+    var upcoming=policies.filter(function(p){ return !!p.end; }).sort(function(a,b){ return a.end<b.end?-1:1; }).slice(0,5);
+    var rl=$("renewList"); rl.innerHTML="";
+    $("renewEmpty").classList.toggle("hidden", upcoming.length>0);
+    upcoming.forEach(function(p){
+      var s=statusOf(p);
+      var li=document.createElement("li");
+      li.innerHTML='<div><b>'+esc(typeLabel(p.type))+' — '+esc(p.carrier)+'</b><small>'+esc(p.holder||p.plate||p.number||"")+'</small></div><div style="text-align:right"><b>'+fmtDate(p.end)+'</b><small>'+esc(s.label)+'</small></div>';
+      rl.appendChild(li);
+    });
+  }
+
+  // ---- Company website auto-fill ----
+  function refreshCarrierHint(force){
+    var carrier=$("fCarrier").value.trim();
+    var hint=$("carrierHint");
+    var match=findCompany(carrier);
+    if(match){
+      hint.innerHTML='✓ We know this company — its site is <a href="'+esc(match.url)+'" target="_blank" rel="noopener">'+esc(domainOf(match.url))+' ↗</a>';
+      if(force || !$("fWebsite").value.trim()) $("fWebsite").value=match.url;
+    } else if(carrier){
+      hint.innerHTML='We don\'t have this company in our list yet — add its website below if you know it, and the card will still get a “find it online” link.';
+    } else { hint.textContent=""; }
+  }
+  $("fCarrier").addEventListener("input", function(){ refreshCarrierHint(false); });
+  $("fCarrier").addEventListener("blur", function(){ refreshCarrierHint(true); });
+
+  // ---- Form ----
+  var dlg=$("dlg"), form=$("policyForm");
+  function resetScanUI(){
+    currentPhoto="";
+    $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src");
+    $("scanStatus").classList.add("hidden"); $("scanStatus").textContent=""; $("scanStatus").className="scan-status hidden";
+    $("scanFound").textContent=""; $("scanRawWrap").classList.add("hidden"); $("scanRaw").textContent="";
+    $("scanAgainBtn").classList.add("hidden");
+    var rb=$("removePhotoBtn"); if(rb) rb.classList.add("hidden");
+    var pi=$("photoInput"); if(pi) pi.value="";
+  }
+  function showCurrentPhoto(){
+    if(currentPhoto){
+      $("scanPreview").src=currentPhoto; $("scanPreviewWrap").classList.remove("hidden");
+      $("scanAgainBtn").classList.remove("hidden");
+      var rb=$("removePhotoBtn"); if(rb) rb.classList.remove("hidden");
+    }
+  }
+  function refreshTypeHint(){
+    var t=$("fType").value;
+    var el=$("typeHint"); if(el) el.textContent=TYPE_HINTS[t]||"";
+    var st=$("scanTitle"); if(st) st.textContent=TYPE_PHOTO[t]||TYPE_PHOTO.Other;
+  }
+  $("fType").addEventListener("change", refreshTypeHint);
+  function openForm(p, presetType){
+    form.reset();
+    resetScanUI();
+    $("formErr").classList.remove("show");
+    if(p){
+      $("dlgTitle").textContent="Edit card";
+      $("fId").value=p.id; $("fType").value=p.type; $("fCarrier").value=p.carrier;
+      $("fNumber").value=p.number||""; $("fHolder").value=p.holder||"";
+      if($("fMemberId")) $("fMemberId").value=p.memberId||"";
+      if($("fGroup")) $("fGroup").value=p.groupNo||"";
+      if($("fPlate")) $("fPlate").value=p.plate||"";
+      $("fStart").value=p.start||""; $("fEnd").value=p.end||"";
+      $("fPremium").value=p.premium||""; $("fFreq").value=p.freq||"year";
+      $("fAgent").value=p.agent||""; $("fPhone").value=p.phone||""; $("fNotes").value=p.notes||"";
+      $("fWebsite").value=p.website || websiteFor(p) || "";
+      if(p.photo){ currentPhoto=p.photo; showCurrentPhoto(); }
+    } else {
+      $("dlgTitle").textContent="Add a card";
+      $("fId").value="";
+      if(presetType) $("fType").value=presetType;
+    }
+    refreshTypeHint();
+    refreshCarrierHint(false);
+    if(!dlg.open) dlg.showModal();
+    setTimeout(function(){ $("fCarrier").focus(); }, 50);
+  }
+  $("addTop").addEventListener("click", function(){ openForm(null); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-quick]"), function(b){
+    b.addEventListener("click", function(){ openForm(null, b.getAttribute("data-quick")); });
+  });
+  $("cancelBtn").addEventListener("click", function(){ dlg.close(); });
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var carrier=$("fCarrier").value.trim();
+    var err=$("formErr");
+    if(!carrier){ err.textContent="Add the insurance company's name — that's what you'll search for later."; err.classList.add("show"); $("fCarrier").focus(); return; }
+    if($("fStart").value && $("fEnd").value && $("fEnd").value < $("fStart").value){
+      err.textContent="The end / renewal date is before the start date — check those two dates."; err.classList.add("show"); return;
+    }
+    var web=$("fWebsite").value.trim();
+    if(web && !/^https?:\/\//i.test(web)) web="https://"+web;
+    if(!web){ var m=findCompany(carrier); if(m) web=m.url; }
+    var data={
+      type:$("fType").value, carrier:carrier, website:web,
+      number:$("fNumber").value.trim(), holder:$("fHolder").value.trim(),
+      memberId:($("fMemberId")?$("fMemberId").value.trim():""), groupNo:($("fGroup")?$("fGroup").value.trim():""), plate:($("fPlate")?$("fPlate").value.trim():""),
+      start:$("fStart").value, end:$("fEnd").value,
+      premium:parseFloat($("fPremium").value)||0, freq:$("fFreq").value,
+      agent:$("fAgent").value.trim(), phone:$("fPhone").value.trim(),
+      notes:$("fNotes").value.trim(), photo:currentPhoto||""
+    };
+    var id=$("fId").value;
+    if(id){
+      for(var i=0;i<policies.length;i++){ if(policies[i].id===id){ policies[i]=Object.assign({}, policies[i], data); break; } }
+      toast("Card updated");
+    } else {
+      data.id="p"+Date.now().toString(36)+Math.floor(Math.random()*9999);
+      policies.push(data);
+      toast(typeLabel(data.type)+" with "+carrier+" saved to your wallet");
+    }
+    dlg.close();
+    render();
+  });
+
+  // ---- Photo scan: read a card / dec page and fill the form ----
+  function toISO(y,m,d){
+    var yy=String(y); if(yy.length===2) yy=(Number(yy)>50?"19":"20")+yy;
+    var mm=("0"+m).slice(-2), dd=("0"+d).slice(-2);
+    var dt=new Date(yy+"-"+mm+"-"+dd+"T12:00:00"); if(isNaN(dt)) return "";
+    return yy+"-"+mm+"-"+dd;
+  }
+  var MONTHS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  function extractDates(text){
+    var found=[];
+    var re=/(\b\d{4})-(\d{1,2})-(\d{1,2})\b|(\b\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\b/gi;
+    var m;
+    while((m=re.exec(text))!==null){
+      var iso="";
+      if(m[1]) iso=toISO(m[1],m[2],m[3]);
+      else if(m[4]) iso=toISO(m[6],m[4],m[5]);
+      else if(m[7]) iso=toISO(m[9],MONTHS[m[7].toLowerCase().slice(0,3)],m[8]);
+      if(iso) found.push({iso:iso, idx:m.index, ctx:text.slice(Math.max(0,m.index-48), m.index).toLowerCase()});
+    }
+    var start="", end="";
+    found.forEach(function(f){
+      if(!end && /(exp|expir|through|until|renew)/.test(f.ctx)) end=f.iso;
+      else if(!start && /(eff|effective|from|start|begins|issued)/.test(f.ctx)) start=f.iso;
+    });
+    var rest=found.filter(function(f){ return f.iso!==start && f.iso!==end; });
+    if(!start && rest.length) start=rest.shift().iso;
+    if(!end && rest.length) end=rest.shift().iso;
+    if(start && end && end<start){ var t=start; start=end; end=t; }
+    // A lone date on a card is almost always the expiration date
+    if(!start && !end && found.length===1){ end=found[0].iso; start=""; }
+    return {start:start, end:end};
+  }
+  function parseCardText(raw){
+    var text=" "+String(raw||"").replace(/\s+/g," ")+" ";
+    var out={found:[]};
+    var comp=findCompany(text);
+    if(comp){ out.carrier=comp.name; out.website=comp.url; out.found.push("Company: "+comp.name); }
+    // Policy number — labelled first, then the longest policy-looking token
+    var num="";
+    var lm=text.match(/(?:policy\s*(?:no\.?|number|#)?|policy|acct\.?|account\s*(?:no\.?|#)?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-]{4,24})/i);
+    if(lm) num=lm[1].replace(/-+$/,"");
+    if(!num){
+      var toks=text.match(/\b[A-Z0-9]{2,}(?:-[A-Z0-9]{2,})+\b|\b\d{7,15}\b/g)||[];
+      toks=toks.filter(function(t){ return !/^\d{4}$/.test(t); });
+      if(toks.length) num=toks.sort(function(a,b){return b.length-a.length;})[0];
+    }
+    if(num && num.length>=5){ out.number=num; out.found.push("Policy no.: "+num); }
+    var dates=extractDates(text);
+    if(dates.start){ out.start=dates.start; out.found.push("Starts: "+fmtDate(dates.start)); }
+    if(dates.end){ out.end=dates.end; out.found.push("Ends / renews: "+fmtDate(dates.end)); }
+    var phone=text.match(/(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}/);
+    if(phone){ out.phone=phone[0].trim(); out.found.push("Phone: "+out.phone); }
+    var vin=text.toUpperCase().match(/\b[A-HJ-NPR-Z0-9]{17}\b/);
+    if(vin){ out.vin=vin[0]; out.found.push("Vehicle VIN: "+vin[0]); }
+    // Member ID / Group / Rx / Plate — labelled, best effort
+    var mid=text.match(/(?:member\s*(?:id|no\.?|#)|subscriber\s*id|member)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-]{4,24})/i);
+    if(mid){ out.memberId=mid[1].replace(/-+$/,""); out.found.push("Member ID: "+out.memberId); }
+    var grp=text.match(/(?:group\s*(?:no\.?|number|#)?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\-]{2,20})/i);
+    var rxParts=[];
+    var binM=text.match(/\bBIN\s*[:#]?\s*(\d{6})\b/i); if(binM) rxParts.push("BIN "+binM[1]);
+    var pcnM=text.match(/\bPCN\s*[:#]?\s*([A-Z0-9\-]{2,15})/i); if(pcnM) rxParts.push("PCN "+pcnM[1]);
+    if(grp || rxParts.length){ out.groupNo=((grp?("Group "+grp[1]):"")+(rxParts.length?((grp?" · ":"")+rxParts.join(" · ")):"")).trim(); out.found.push("Group / Rx: "+out.groupNo); }
+    var plateM=text.toUpperCase().match(/\b(?:PLATE|REG(?:ISTRATION)?)\s*[:#]?\s*([A-Z]{3}[\-\s]?\d{4})\b/);
+    if(plateM){ out.plate=plateM[1]; out.found.push("Plate: "+out.plate); }
+    var low=text.toLowerCase();
+    if(/(vehicle registration|registration card|penndot|certificate of registration)/.test(low)) out.type="Registration";
+    else if(/(dental|delta dental|united concordia)/.test(low) && !/(health|medical)/.test(low)) out.type="Dental";
+    else if(/(prescription|pharmacy|rxbin|rx bin|caremark|express scripts|optumrx)/.test(low)) out.type="Prescription";
+    else if(/(planet fitness|la fitness|anytime fitness|gold's gym|crunch fitness|ymca|gym membership|fitness)/.test(low)) out.type="Gym";
+    else if(/(auto|vehicle|motor)/.test(low)) out.type="Auto";
+    else if(/(dental)/.test(low)) out.type="Dental";
+    else if(/(health|medical)/.test(low)) out.type="Health";
+    else if(/(homeowner|dwelling|home insurance)/.test(low)) out.type="Home";
+    else if(/(life insurance|term life)/.test(low)) out.type="Life";
+    else if(/(renters|renter)/.test(low)) out.type="Renters";
+    else if(/(commercial|business|general liability|workers)/.test(low)) out.type="Business";
+    if(out.type) out.found.push("Looks like: "+out.type+" insurance");
+    // Named insured — best effort from a labelled line
+    var nm=String(raw||"").match(/(?:insured|member|subscriber|name)\s*[:\-]?\s*([A-Z][A-Za-z.'\-]+(?:\s+[A-Z][A-Za-z.'\-]+){0,3})/);
+    if(nm && !findCompany(nm[1])) out.holder=nm[1].trim();
+    return out;
+  }
+  function setScanStatus(msg, cls){
+    var s=$("scanStatus"); s.textContent=msg; s.className="scan-status"+(cls?" "+cls:""); s.classList.remove("hidden");
+  }
+  function capturePhotoThumb(file){
+    // Downscale to a wallet-sized thumbnail so the photo can stay on the card
+    // and in the downloaded wallet file without ballooning its size.
+    try{
+      var url=URL.createObjectURL(file);
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var maxW=900, scale=Math.min(1, maxW/(img.naturalWidth||maxW));
+          var c=document.createElement("canvas");
+          c.width=Math.round((img.naturalWidth||maxW)*scale); c.height=Math.round((img.naturalHeight||600)*scale);
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+          currentPhoto=c.toDataURL("image/jpeg",0.82);
+          showCurrentPhoto();
+        }catch(e){}
+        try{ URL.revokeObjectURL(url); }catch(e2){}
+      };
+      img.src=url;
+    }catch(e){}
+  }
+  function handlePhotoFile(file){
+    if(!file) return;
+    if(!dlg.open) openForm(null);
+    var keepType=$("fType").value;
+    resetScanUI();
+    if(keepType) $("fType").value=keepType;
+    refreshTypeHint();
+    try{ $("scanPreview").src=URL.createObjectURL(file); $("scanPreviewWrap").classList.remove("hidden"); }catch(e){}
+    $("scanAgainBtn").classList.remove("hidden");
+    capturePhotoThumb(file);
+    if(!/^image\//.test(file.type||"") && !/\.(png|jpe?g|gif|webp|heic)$/i.test(file.name||"")){
+      setScanStatus("That doesn't look like a photo — pick an image of your card and try again.","warn"); return;
+    }
+    if(typeof Tesseract==="undefined" || !Tesseract.recognize){
+      setScanStatus("The card reader didn't load (it needs a connection the first time). Your photo is shown above — type the details in below, or reconnect and scan again.","warn"); return;
+    }
+    setScanStatus("Reading your card… this can take 10–20 seconds. Keep this open.","busy");
+    Tesseract.recognize(file,"eng",{logger:function(m){
+      if(m && m.status==="recognizing text") setScanStatus("Reading your card… "+Math.round((m.progress||0)*100)+"%","busy");
+    }}).then(function(res){
+      var raw=(res && res.data && res.data.text) || "";
+      $("scanRaw").textContent=raw.trim()||"(no text found)";
+      $("scanRawWrap").classList.remove("hidden");
+      var p=parseCardText(raw);
+      if(p.carrier){ $("fCarrier").value=p.carrier; }
+      if(p.website){ $("fWebsite").value=p.website; }
+      if(p.number){ $("fNumber").value=p.number; }
+      if(p.memberId && $("fMemberId")){ $("fMemberId").value=p.memberId; }
+      if(p.groupNo && $("fGroup")){ $("fGroup").value=p.groupNo; }
+      if(p.plate && $("fPlate")){ $("fPlate").value=p.plate; }
+      if(p.type){ $("fType").value=p.type; refreshTypeHint(); }
+      if(p.start){ $("fStart").value=p.start; }
+      if(p.end){ $("fEnd").value=p.end; }
+      if(p.phone && !$("fPhone").value){ $("fPhone").value=p.phone; }
+      if(p.holder && !$("fHolder").value){ $("fHolder").value=p.holder; }
+      if(p.vin){
+        var cur=$("fNotes").value;
+        if(cur.indexOf(p.vin)===-1) $("fNotes").value=(cur?cur+" · ":"")+"VIN "+p.vin+" (from card photo)";
+        if(!$("fHolder").value) $("fHolder").value="Vehicle — VIN "+p.vin;
+      }
+      refreshCarrierHint(true);
+      if(p.found.length){
+        setScanStatus("Done — here's what we pulled off the photo. Check it over, fill in anything missing, then Save.","ok");
+        $("scanFound").innerHTML="<b>Filled in from your photo:</b><br>"+p.found.map(esc).join("<br>");
+      } else {
+        setScanStatus("We couldn't make out the details on that photo. Try a closer, straight-on shot in good light — or type the details in below. The text we did read is underneath.","warn");
+      }
+    }).catch(function(){
+      setScanStatus("We couldn't read that photo. Try a closer, straight-on shot in good light — or type the details in below.","warn");
+    });
+  }
+  ["photoInput","scanFileTop","scanFileEmpty"].forEach(function(id){
+    var el=$(id); if(!el) return;
+    el.addEventListener("change", function(e){
+      var f=e.target.files && e.target.files[0];
+      handlePhotoFile(f);
+      e.target.value="";
+    });
+  });
+  $("scanAgainBtn").addEventListener("click", function(){ $("photoInput").click(); });
+  var rpb=$("removePhotoBtn"); if(rpb) rpb.addEventListener("click", function(){
+    currentPhoto=""; $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src"); rpb.classList.add("hidden");
+    toast("Photo removed from this card — the details stay");
+  });
+
+  // Delete
+  $("delCancel").addEventListener("click", function(){ $("delDlg").close(); deleteId=null; });
+  $("delConfirm").addEventListener("click", function(){
+    policies=policies.filter(function(p){ return p.id!==deleteId; });
+    deleteId=null; $("delDlg").close(); render(); toast("Policy removed");
+  });
+
+  // Search / sort
+  $("search").addEventListener("input", render);
+  $("sort").addEventListener("change", render);
+
+  // Export / import — the wallet file lives with the user
+  function downloadWallet(){
+    var blob=new Blob([JSON.stringify({app:"My Insurance Wallet", exported:new Date().toISOString(), policies:policies}, null, 2)], {type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="my-insurance-wallet.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  }
+  $("exportBtn").addEventListener("click", function(){
+    if(policies.length===0){ toast("Your wallet is empty — add a policy first"); return; }
+    downloadWallet();
+    toast("Wallet downloaded — keep the file somewhere safe");
+  });
+
+  // ---- Wallet <-> link / code encoding ----
+  // The whole wallet is encoded into a URL-safe code. Put in a link's #import=
+  // fragment, opening that link loads the wallet straight into the app.
+  function encodeWallet(){
+    // Photos are stripped from the email link/code — a photo would make the
+    // link far too long for email. Photos travel in the downloaded wallet file.
+    var slim=policies.map(function(p){ var c={}; for(var k in p){ if(k!=="photo" && Object.prototype.hasOwnProperty.call(p,k)) c[k]=p[k]; } return c; });
+    var payload=JSON.stringify({app:"My Insurance Wallet", policies:slim});
+    var b64=btoa(unescape(encodeURIComponent(payload)));
+    return b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+  function decodeWalletCode(code){
+    var b64=String(code||"").trim().replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4) b64+="=";
+    var json=decodeURIComponent(escape(atob(b64)));
+    var data=JSON.parse(json);
+    var arr=Array.isArray(data) ? data : data.policies;
+    if(!Array.isArray(arr)) throw new Error("bad code");
+    return arr;
+  }
+  function extractImportCode(text){
+    var t=String(text||"").trim();
+    if(!t) return "";
+    var m=t.match(/#import=([A-Za-z0-9\-_]+)/);
+    if(m) return m[1];
+    m=t.match(/import code:\s*([A-Za-z0-9\-_]{20,})/i);
+    if(m) return m[1];
+    return t;
+  }
+  function importPolicies(arr, sourceLabel){
+    var clean=(arr||[]).filter(function(p){ return p && p.carrier && p.type; }).map(function(p){
+      var copy={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)) copy[k]=p[k]; }
+      if(copy.photo && (!/^data:image\//.test(copy.photo) || copy.photo.length>900000)) delete copy.photo;
+      copy.id=copy.id || ("p"+Date.now().toString(36)+Math.floor(Math.random()*99999));
+      return copy;
+    });
+    if(clean.length===0){ toast("That "+sourceLabel+" didn't contain any policies"); return false; }
+    policies=clean; render();
+    toast(clean.length+(clean.length===1?" policy":" policies")+" loaded into your wallet from "+sourceLabel);
+    return true;
+  }
+  function appBaseUrl(){
+    // The address of this app as the visitor is viewing it right now, without
+    // any #import= fragment — so the email link points back at this same app.
+    return window.location.href.split("#")[0];
+  }
+  function buildImportLink(){
+    return appBaseUrl()+"#import="+encodeWallet();
+  }
+
+  // Email the wallet to yourself — the email IS the transfer. It carries a
+  // one-tap import link (and the same wallet as a paste-in code) addressed to
+  // the individual's own email. The wallet file also downloads as a backup.
+  // Browsers can't attach a file to an email automatically, so the link/code
+  // in the body do the carrying instead.
+  function emailWallet(){
+    if(policies.length===0){ toast("Your wallet is empty — add a policy first, then email it"); return; }
+    var to=($("userEmail") && $("userEmail").value || "").trim();
+    if(to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){
+      toast("That email address doesn't look right — check it and try again");
+      var ue=$("userEmail"); if(ue){ ue.focus(); ue.scrollIntoView({block:"center", behavior:"smooth"}); }
+      return;
+    }
+    downloadWallet();
+    var link=buildImportLink();
+    var code=encodeWallet();
+    var subject="My Insurance Wallet — tap the link to import";
+    var body=[
+      "This email carries my My Insurance Wallet ("+policies.length+(policies.length===1?" policy":" policies")+").",
+      "",
+      "IMPORT MY WALLET INTO THE APP — tap this link on the phone where you want the wallet:",
+      link,
+      "",
+      "That link opens the My Insurance Wallet app with the wallet already loaded. Nothing else to download or pick.",
+      "",
+      "If the link doesn't open for you, open the My Insurance Wallet app, tap \u201CImport from email,\u201D and paste this import code:",
+      "",
+      "Import code: "+code,
+      "",
+      "A backup file (my-insurance-wallet.json) also downloaded on the device that sent this — you can attach it to this email too if you want a file copy.",
+      "",
+      "Sent from the My Insurance Wallet app."
+    ].join("\n");
+    toast(to ? ("Opening your email to "+to+" — tap the link in it to import") : "Opening your email — address it to yourself, then tap the link in it to import");
+    setTimeout(function(){
+      window.location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+    }, 600);
+  }
+  $("emailWalletBtn").addEventListener("click", emailWallet);
+  $("emailWalletBtn2").addEventListener("click", emailWallet);
+  var eb2=$("exportBtn2"); if(eb2) eb2.addEventListener("click", function(){
+    if(policies.length===0){ toast("Your wallet is empty — add a policy first"); return; }
+    downloadWallet(); toast("Wallet downloaded — keep the file somewhere safe");
+  });
+
+  // Import from email — guided dialog: tap the link, paste the code, or pick the file
+  function openMailImport(){ if(!$("mailDlg").open) $("mailDlg").showModal(); }
+  $("importEmailBtn").addEventListener("click", openMailImport);
+  $("importEmailBtn2").addEventListener("click", openMailImport);
+  $("mailCancel").addEventListener("click", function(){ $("mailDlg").close(); });
+  $("pasteImportBtn").addEventListener("click", function(){
+    var err=$("pasteErr"); err.classList.remove("show");
+    var raw=$("pasteCode").value;
+    if(!raw.trim()){ err.textContent="Paste the import link or code from the wallet email first."; err.classList.add("show"); return; }
+    try{
+      var arr;
+      var trimmed=raw.trim();
+      if(trimmed.charAt(0)==="{"){ var d=JSON.parse(trimmed); arr=Array.isArray(d)?d:d.policies; }
+      else arr=decodeWalletCode(extractImportCode(trimmed));
+      if(importPolicies(arr, "your email")){ $("mailDlg").close(); $("pasteCode").value=""; }
+      else { err.textContent="That code didn't contain any policies — copy the full link or code from the email and try again."; err.classList.add("show"); }
+    }catch(e){
+      err.textContent="Couldn't read that — copy the full import link (or the import code under it) from the wallet email and paste it here.";
+      err.classList.add("show");
+    }
+  });
+  $("importFile").addEventListener("change", function(e){
+    var f=e.target.files && e.target.files[0];
+    if($("mailDlg").open) $("mailDlg").close();
+    if(!f) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(reader.result);
+        var arr=Array.isArray(data) ? data : data.policies;
+        if(!Array.isArray(arr)) throw new Error("bad file");
+        importPolicies(arr, "that file");
+      }catch(err){ toast("Couldn't read that file — pick a wallet file you downloaded here"); }
+      e.target.value="";
+    };
+    reader.readAsText(f);
+  });
+
+  // Arrived here from the link in a wallet email? Load that wallet right in.
+  // A wallet that imports successfully replaces the copy stored on this
+  // device (importPolicies -> render -> saveWalletToDevice). If the link
+  // can't be read, fall back to the stored copy instead of overwriting it.
+  (function importFromLink(){
+    var h=window.location.hash||"";
+    var m=h.match(/^#import=([A-Za-z0-9\-_]+)/);
+    if(!m) return;
+    var imported=false;
+    try{
+      var arr=decodeWalletCode(m[1]);
+      if(importPolicies(arr, "the email link")){
+        imported=true;
+        setTimeout(function(){ toast("Welcome back — your wallet came in from your email"); }, 400);
+      }
+    }catch(e){
+      toast("That email link couldn't be read — open the email and paste its import code under \u201CImport from email\u201D");
+    }
+    // Clear the code from the address so a refresh doesn't re-import / share it by accident
+    try{ history.replaceState(null, "", window.location.pathname+window.location.search); }catch(e){}
+    if(!imported && loadWalletFromDevice()) render();
+  })();
+
+  render();
+})();
+</script>
+</body>
+</html>
