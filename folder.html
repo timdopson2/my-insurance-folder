@@ -220,6 +220,14 @@
   .press-btn .press-sub{display:block;font-size:.88rem;font-weight:600;letter-spacing:0;margin-top:2px}
   .press-note{margin:8px 0 0;font-size:.9rem;color:#aebdd6}
   .backbtn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:48px;box-shadow:var(--shadow);margin-top:16px}
+  /* Agency services layer (Dec 19, 2026) */
+  .coming-up{margin-top:16px;background:var(--amber-bg);border:1px solid var(--line);border-radius:14px;padding:4px 12px}
+  .coming-up-line{display:block;width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;font-weight:700;color:var(--amber);padding:11px 4px;cursor:pointer;min-height:48px}
+  .coming-up-line:last-child{border-bottom:0}
+  .svc-block{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .svc-block h4{margin:0;font-size:1rem}
+  .svc-panel{margin-top:12px;background:var(--surface-2);border-radius:12px;padding:14px}
+  .svc-panel .claim-num{display:inline-flex;margin:10px 0 4px}
   footer{margin-top:28px;color:var(--muted);font-size:.9rem;text-align:center}
   footer .brand-line{font-size:.95rem}
   footer .brand-line a{font-weight:700}
@@ -246,6 +254,7 @@
         <input class="hidden" type="file" id="scanFileTopFile" accept="image/*">
         <button class="btn btn-gold" id="brainOpenBtn" type="button">💬 Ask the guide</button>
         <button class="btn btn-outline" id="shareBtn" type="button">📤 Send this folder to someone</button>
+        <button class="btn btn-ghost" id="agentBtn" type="button">🏢 My Agent</button>
         <span id="shareNote" class="tiny muted" role="status"></span>
         <button class="btn btn-ghost" id="addTop" type="button">＋ Add a policy by hand</button>
         <button class="btn btn-ghost" id="exportBtn" type="button">Download my wallet</button>
@@ -312,6 +321,7 @@
 
   <div id="viewHome" class="view hidden">
   <div id="storageNotice" class="storage-note hidden" role="alert"></div>
+  <div id="comingUp" class="coming-up hidden" aria-label="Coming up"></div>
 
   <div class="toolbar">
     <div class="search">
@@ -491,6 +501,22 @@
   <div id="viewBackup" class="view hidden">
     <button class="backbtn" type="button" data-back>← Back to my wallet</button>
     <div id="backupMount"></div>
+  </div>
+
+  <div id="viewAgent" class="view hidden">
+    <button class="backbtn" type="button" data-back>← Back to my wallet</button>
+    <section class="panel" style="max-width:680px;margin:12px auto 0" aria-labelledby="agentH">
+      <h2 id="agentH">🏢 My Agent — C Dopson Insurance Group</h2>
+      <p>887 Main Street, Darby, PA 19023<br>
+      Office hours: Monday–Friday, 10 AM–5 PM<br>
+      Evenings &amp; weekends by appointment</p>
+      <div class="card-actions" style="margin-top:14px">
+        <a class="btn btn-navy" href="tel:+12674188036">📞 Call the office — (267) 418-8036</a>
+        <a class="btn btn-outline" href="mailto:timdopson2@gmail.com">✉️ Email the office</a>
+        <a class="btn btn-gold" href="https://quote.getinsuranceuniverse.com" target="_blank" rel="noopener">Get a new quote ↗</a>
+      </div>
+      <p class="fine">Questions about a policy in your folder, a bill, or a claim? Call or email the office — or open any insurance card in your folder and tap “Report a claim,” “Pay my bill,” or “Ask my agent.” This folder stays yours: your cards live on this phone, and they stay here even if you ever change agents.</p>
+    </section>
   </div>
 </div>
 
@@ -820,6 +846,67 @@
   }
   function domainOf(url){ try{ return new URL(url).hostname.replace(/^www\./,""); }catch(e){ return url; } }
 
+  // ---- Agency services directory (Dec 19, 2026) ----
+  // Carrier claims phone + official payment / account page, matched by
+  // case-insensitive substring on the company name saved on the card
+  // (longest match wins, same as findCompany). If a card's company is not
+  // in this list, the card falls back to the C Dopson office number.
+  var AGENCY_PHONE_TEL="+12674188036";
+  var AGENCY_PHONE_LABEL="(267) 418-8036";
+  var AGENCY_EMAIL="timdopson2@gmail.com";
+  var CARRIER_SVC = [
+    {name:"Progressive", claims:"1-800-776-4737", pay:"https://www.progressive.com", keys:["progressive"]},
+    {name:"GEICO", claims:"1-800-841-3000", pay:"https://www.geico.com", keys:["geico","government employees insurance"]},
+    {name:"Travelers", claims:"1-800-252-4633", pay:"https://www.travelers.com", keys:["travelers"]},
+    {name:"Allstate", claims:"1-800-255-7828", pay:"https://www.allstate.com", keys:["allstate"]},
+    {name:"State Farm", claims:"1-800-732-5246", pay:"https://www.statefarm.com", keys:["state farm"]},
+    {name:"Liberty Mutual", claims:"1-800-225-2467", pay:"https://www.libertymutual.com", keys:["liberty mutual"]},
+    {name:"Nationwide", claims:"1-800-421-3535", pay:"https://www.nationwide.com", keys:["nationwide"]},
+    {name:"USAA", claims:"1-800-531-8722", pay:"https://www.usaa.com", keys:["usaa"]},
+    {name:"Farmers", claims:"1-800-435-7764", pay:"https://www.farmers.com", keys:["farmers"]},
+    {name:"Foremost / Bristol West", claims:"1-800-527-3907", pay:"https://www.foremost.com", keys:["foremost","bristol west"]},
+    {name:"National General", claims:"1-800-468-3466", pay:"https://www.nationalgeneral.com", keys:["national general"]},
+    {name:"The Hartford", claims:"1-800-243-5860", pay:"https://www.thehartford.com", keys:["hartford"]},
+    {name:"USLI", claims:"1-866-632-2003", pay:"https://www.usli.com", keys:["usli","united states liability"]},
+    {name:"Hiscox", claims:"1-866-283-7545", pay:"https://www.hiscox.com", keys:["hiscox"]},
+    {name:"NEXT Insurance", claims:"1-855-222-5915", pay:"https://www.nextinsurance.com", keys:["next insurance"]},
+    {name:"Philadelphia Insurance (PHLY)", claims:"1-800-765-9749", pay:"https://www.phly.com", keys:["philadelphia insurance","phly"]},
+    {name:"Safeco", claims:"1-800-332-3226", pay:"https://www.safeco.com", keys:["safeco"]},
+    {name:"Mercury Insurance", claims:"1-800-503-3724", pay:"https://www.mercuryinsurance.com", keys:["mercury"]},
+    {name:"AAA", claims:"1-800-222-7623", pay:"https://www.aaa.com", keys:["aaa"]},
+    {name:"Erie Insurance", claims:"1-800-458-0811", pay:"https://www.erieinsurance.com", keys:["erie"]},
+    {name:"Auto-Owners Insurance", claims:"1-888-252-4626", pay:"https://www.auto-owners.com", keys:["auto owners","auto-owners"]},
+    {name:"Chubb", claims:"1-800-252-4670", pay:"https://www.chubb.com", keys:["chubb"]},
+    {name:"MetLife", claims:"1-800-854-6011", pay:"https://www.metlife.com", keys:["metlife","met life"]},
+    {name:"Prudential", claims:"1-800-778-2255", pay:"https://www.prudential.com", keys:["prudential"]},
+    {name:"Aetna", claims:"1-800-872-3862", pay:"https://www.aetna.com", keys:["aetna"]},
+    {name:"Cigna", claims:"1-800-997-1654", pay:"https://www.cigna.com", keys:["cigna"]},
+    {name:"UnitedHealthcare", claims:"1-866-633-2446", pay:"https://www.uhc.com", keys:["unitedhealthcare","united healthcare","uhc"]},
+    {name:"Anthem / Blue Cross Blue Shield", claims:"1-800-331-1476", pay:"https://www.anthem.com", keys:["anthem","blue cross","blue shield","bcbs"]},
+    {name:"Kaiser Permanente", claims:"1-800-464-4000", pay:"https://www.kp.org", keys:["kaiser"]}
+  ];
+  function findCarrierSvc(carrier){
+    var n=normName(carrier);
+    var best=null;
+    CARRIER_SVC.forEach(function(c){
+      c.keys.forEach(function(k){
+        if(n.indexOf(k)>-1){ if(!best || k.length>best._len) best={name:c.name, claims:c.claims, pay:c.pay, _len:k.length}; }
+      });
+    });
+    return best;
+  }
+  function telHref(num){ return "tel:+1"+String(num||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,""); }
+  // Card types that get the Agency services row (insurance cards only —
+  // registration, license, gym and tickets are not insurance).
+  var INS_TYPES={Auto:1, Home:1, Renters:1, Life:1, Health:1, Dental:1, Prescription:1, Business:1, Umbrella:1, Flood:1, Pet:1};
+  function claimTipFor(t){
+    if(t==="Auto") return "First: get to safety and call 911 if anyone is hurt. Don\u2019t admit fault \u2014 exchange information and take photos of the scene.";
+    if(t==="Home"||t==="Renters"||t==="Flood"||t==="Business") return "First: stop further damage if it\u2019s safe \u2014 shut off the water or cover the opening \u2014 and take photos before you clean up.";
+    if(t==="Life") return "Have the policy number and the insured\u2019s name and date of birth ready.";
+    if(t==="Health"||t==="Dental"||t==="Prescription") return "Have your Member ID ready \u2014 it\u2019s on this card.";
+    return "Have your policy number ready \u2014 it\u2019s on this card.";
+  }
+
   var policies = []; // saved on this device (localStorage) + downloadable wallet file
   var filter = "All";
   var deleteId = null;
@@ -917,7 +1004,7 @@
   // own page. Home is one page; a category, a card, renewals, help and backup
   // each open on their own page with a Back button — no more one long page
   // where everything runs together.
-  var VIEWS=["viewIntro","viewHome","viewCategory","viewCard","viewRenew","viewHelp","viewBackup"];
+  var VIEWS=["viewIntro","viewHome","viewCategory","viewCard","viewRenew","viewHelp","viewBackup","viewAgent"];
   var navStack=[];
   function currentViewId(){
     for(var i=0;i<VIEWS.length;i++){ var el=$(VIEWS[i]); if(el && !el.classList.contains("hidden")) return VIEWS[i]; }
@@ -1000,6 +1087,23 @@
     var termLabel = p.type==="Registration" ? "Expires" : "Term";
     var termVal = p.type==="Registration" ? fmtDate(p.end) : (fmtDate(p.start)+' → '+fmtDate(p.end));
     var premLabel = p.type==="Gym" ? "Dues" : "Premium";
+    var svcHtml="";
+    if(INS_TYPES[p.type]){
+      var svc=findCarrierSvc(p.carrier);
+      var payBtn = (svc && svc.pay)
+        ? '<a class="btn btn-outline btn-sm" href="'+esc(svc.pay)+'" target="_blank" rel="noopener">💳 Pay my bill</a>'
+        : '<a class="btn btn-outline btn-sm" href="tel:'+AGENCY_PHONE_TEL+'">💳 Pay my bill — call the office</a>';
+      svcHtml='<div class="svc-block"><h4>Agency services — C Dopson Insurance Group</h4>'+
+        '<div class="card-actions" style="margin-top:10px">'+
+        '<button class="btn btn-navy btn-sm" type="button" data-svc="claim">📞 Report a claim</button>'+
+        payBtn+
+        '<button class="btn btn-outline btn-sm" type="button" data-svc="ask">✉️ Ask my agent</button>'+
+        '</div>'+
+        ((svc && svc.pay)
+          ? '<p class="web-hint">“Pay my bill” opens your carrier’s official payment page.</p>'
+          : '<p class="web-hint">We don’t have '+esc(p.carrier)+'’s payment page in our list — call the office and we’ll walk you to it.</p>')+
+        '<div data-svc-panel></div></div>';
+    }
     return (p.photo ? '<figure class="card-photo"><img src="'+esc(p.photo)+'" alt="'+esc(typeLabel(p.type))+' card photo for '+esc(p.carrier)+'"><figcaption><span>Card photo on file</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>' : "")+
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;font-size:1.15rem">'+esc(typeLabel(p.type))+'</h3><span class="pill '+s.cls+'">'+esc(s.label)+'</span></div>'+
       '<div style="color:var(--muted);margin-top:2px">'+esc(p.carrier)+'</div>'+
@@ -1024,7 +1128,52 @@
       (p.phone? '<a class="btn btn-outline btn-sm" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">Call</a>':"")+
       '<button class="btn btn-outline btn-sm" data-act="edit">Edit</button>'+
       '<button class="btn btn-danger btn-sm" data-act="del">Remove</button>'+
-      '</div>';
+      '</div>'+
+      svcHtml;
+  }
+
+  // Agency services panels on the card page: claim lookup + agent request.
+  function showClaimPanel(p, host){
+    var panel=host.querySelector('[data-svc-panel]');
+    if(!panel) return;
+    var svc=findCarrierSvc(p.carrier);
+    var tip=claimTipFor(p.type);
+    if(svc && svc.claims){
+      panel.innerHTML='<div class="svc-panel"><b>'+esc(svc.name)+' — claims line, 24/7</b><br>'+
+        '<a class="btn btn-navy claim-num" href="'+telHref(svc.claims)+'">📞 '+esc(svc.claims)+'</a>'+
+        '<p style="margin:6px 0 0">'+esc(tip)+'</p>'+
+        '<p class="web-hint">Have your policy number ready'+(p.number ? ': '+esc(p.number) : '')+'. Rather talk to us first? Call the office at '+AGENCY_PHONE_LABEL+'.</p></div>';
+    } else {
+      panel.innerHTML='<div class="svc-panel"><b>Call your agent — we’ll start the claim with you</b><br>'+
+        '<a class="btn btn-navy claim-num" href="tel:'+AGENCY_PHONE_TEL+'">📞 C Dopson Insurance Group — '+AGENCY_PHONE_LABEL+'</a>'+
+        '<p style="margin:6px 0 0">'+esc(tip)+'</p></div>';
+    }
+  }
+  var AGENT_REQUEST_TYPES=["ID card","Certificate of insurance","Policy change","Billing question","New quote","Other"];
+  function showAskPanel(p, host){
+    var panel=host.querySelector('[data-svc-panel]');
+    if(!panel) return;
+    panel.innerHTML='<div class="svc-panel"><b>What do you need from the office?</b>'+
+      '<div class="card-actions" style="margin-top:10px">'+
+      AGENT_REQUEST_TYPES.map(function(t){ return '<button class="btn btn-outline btn-sm" type="button" data-req="'+esc(t)+'">'+esc(t)+'</button>'; }).join("")+
+      '</div>'+
+      '<p class="web-hint">Tap one and your email opens addressed to the office, with this card’s details already filled in. Nothing is sent until you tap Send in your email app.</p></div>';
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-req]'), function(b){
+      b.addEventListener("click", function(){ sendAgentRequest(p, b.getAttribute("data-req")); });
+    });
+  }
+  function sendAgentRequest(p, reqType){
+    var label=typeLabel(p.type)+" — "+p.carrier;
+    var lines=["Hello C Dopson Insurance Group,","","I need help with: "+reqType,"","From the card in my folder:"];
+    lines.push("Type: "+typeLabel(p.type));
+    lines.push("Company: "+p.carrier);
+    if(p.number) lines.push("Policy / account no.: "+p.number);
+    if(p.memberId) lines.push("Member ID: "+p.memberId);
+    if(p.holder) lines.push("Covers: "+p.holder);
+    if(p.start || p.end) lines.push("Term: "+fmtDate(p.start)+" to "+fmtDate(p.end));
+    lines.push("","Details:","(type what you need here)");
+    var subject="Folder request: "+reqType+" — "+label;
+    window.location.href="mailto:"+AGENCY_EMAIL+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\n"));
   }
 
   function openCardPage(id){
@@ -1034,6 +1183,10 @@
     var host=$("cardDetail");
     host.innerHTML='<article class="card" style="padding:16px">'+cardDetailHTML(p)+'</article>';
     host.querySelector('[data-act="edit"]').addEventListener("click", function(){ openForm(p); });
+    var claimBtn=host.querySelector('[data-svc="claim"]');
+    if(claimBtn) claimBtn.addEventListener("click", function(){ showClaimPanel(p, host); });
+    var askBtn=host.querySelector('[data-svc="ask"]');
+    if(askBtn) askBtn.addEventListener("click", function(){ showAskPanel(p, host); });
     host.querySelector('[data-act="del"]').addEventListener("click", function(){
       deleteId=p.id;
       $("delText").textContent="Remove your "+p.type+" policy with "+p.carrier+(p.number? " ("+p.number+")":"")+" from the wallet? This can't be undone — download your wallet first if you want a copy.";
@@ -1062,6 +1215,7 @@
   }
   $("catAddBtn").addEventListener("click", function(){ if(catType) openForm(null, catType); });
   $("enterWalletBtn").addEventListener("click", function(){ goHome(); });
+  $("agentBtn").addEventListener("click", function(){ goView("viewAgent"); });
 
   function render(){
     // Every change funnels through render(), so persisting here saves every
@@ -1099,6 +1253,25 @@
 
     grid.innerHTML="";
     list.forEach(function(p){ grid.appendChild(buildRow(p)); });
+
+    // "Coming up" strip on the home page: anything expiring within 45 days
+    // (or already expired), most urgent first, max 3 lines. Hidden when
+    // nothing qualifies — no clutter.
+    var cu=$("comingUp");
+    if(cu){
+      var urg=policies.filter(function(p){ var s=statusOf(p); return s.days!=null && s.days<=45; })
+        .sort(function(a,b){ return a.end<b.end ? -1 : 1; }).slice(0,3);
+      cu.innerHTML="";
+      cu.classList.toggle("hidden", urg.length===0);
+      urg.forEach(function(p){
+        var s=statusOf(p);
+        var b=document.createElement("button");
+        b.type="button"; b.className="coming-up-line";
+        b.textContent="⏰ Coming up: "+typeLabel(p.type)+" — "+p.carrier+(s.days<0 ? " expired " : " expires ")+fmtDate(p.end);
+        b.addEventListener("click", function(){ openCardPage(p.id); });
+        cu.appendChild(b);
+      });
+    }
 
     // Renewal panel
     var upcoming=policies.filter(function(p){ return !!p.end; }).sort(function(a,b){ return a.end<b.end?-1:1; }).slice(0,5);
