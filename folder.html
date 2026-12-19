@@ -242,6 +242,8 @@
       <div class="band-row">
         <label class="btn btn-gold" for="scanFileTop" style="cursor:pointer">📸 Scan a card photo</label>
         <input class="hidden" type="file" id="scanFileTop" accept="image/*" capture="environment">
+        <label class="btn btn-outline" for="scanFileTopFile" style="cursor:pointer">🖼 Choose from photos</label>
+        <input class="hidden" type="file" id="scanFileTopFile" accept="image/*">
         <button class="btn btn-ghost" id="addTop" type="button">＋ Add a policy by hand</button>
         <button class="btn btn-ghost" id="exportBtn" type="button">Download my wallet</button>
         <button class="btn btn-ghost" id="emailWalletBtn" type="button">✉️ Email my wallet to me</button>
@@ -349,6 +351,8 @@
     <div class="quick" style="margin-bottom:10px">
       <label class="btn btn-gold btn-sm" for="scanFileEmpty" style="cursor:pointer">📸 Scan a card photo</label>
       <input class="hidden" type="file" id="scanFileEmpty" accept="image/*" capture="environment">
+      <label class="btn btn-outline btn-sm" for="scanFileEmptyFile" style="cursor:pointer">🖼 Choose from photos</label>
+      <input class="hidden" type="file" id="scanFileEmptyFile" accept="image/*">
     </div>
     <div class="quick">
       <button class="btn btn-navy btn-sm" data-quick="Auto" type="button">🚗 Add auto</button>
@@ -497,8 +501,10 @@
       <h3 id="scanTitle">📸 Card photo slot — add the photo for this card</h3>
       <p id="scanHelp">Photograph the card for whatever you're adding: auto insurance or registration card, home declarations page, health / dental / prescription card (front first — the back often has the group and pharmacy numbers), life policy page, or gym membership card. We'll read it, fill in the form below, <strong>keep the photo on the saved card</strong>, and link the card to that company's site.</p>
       <div class="scan-actions">
-        <label class="btn btn-gold btn-sm" for="photoInput" style="cursor:pointer">Take / choose a photo</label>
+        <label class="btn btn-gold btn-sm" for="photoInput" style="cursor:pointer">📸 Take a photo</label>
         <input class="hidden" type="file" id="photoInput" accept="image/*" capture="environment">
+        <label class="btn btn-outline btn-sm" for="photoInputFile" style="cursor:pointer">🖼 Choose from photos / file</label>
+        <input class="hidden" type="file" id="photoInputFile" accept="image/*">
         <button class="btn btn-outline btn-sm hidden" type="button" id="scanAgainBtn">Scan a different photo</button>
         <button class="btn btn-outline btn-sm hidden" type="button" id="removePhotoBtn">Remove photo</button>
       </div>
@@ -548,8 +554,14 @@
       <label>Group / plan details <small>(group no., Rx BIN / PCN, plan name)</small>
         <input id="fGroup" type="text" placeholder="e.g. Group 12345 · BIN 610014 · PCN …" autocomplete="off">
       </label>
-      <label>Plate / title no. <small>(auto &amp; registration)</small>
-        <input id="fPlate" type="text" placeholder="e.g. Plate ABC-1234 · Title no. …" autocomplete="off">
+      <label>Plate no. <small>(auto &amp; registration)</small>
+        <input id="fPlate" type="text" placeholder="e.g. MXP6730" autocomplete="off">
+      </label>
+      <label>VIN <small>(auto &amp; registration)</small>
+        <input id="fVin" type="text" placeholder="17-character vehicle ID number" autocomplete="off">
+      </label>
+      <label>Title no. <small>(auto &amp; registration)</small>
+        <input id="fTitle" type="text" placeholder="Title number, if you have it" autocomplete="off">
       </label>
       <label>Who / what it covers
         <input id="fHolder" type="text" placeholder="e.g. 2021 Camry · 887 Main St · Family plan · Timothy D." autocomplete="off">
@@ -977,7 +989,9 @@
       '<div><dt>'+esc(acctLabel)+'</dt><dd>'+esc(p.number||"—")+'</dd></div>'+
       (p.memberId? '<div><dt>Member ID</dt><dd>'+esc(p.memberId)+'</dd></div>':"")+
       (p.groupNo? '<div><dt>Group / Rx</dt><dd>'+esc(p.groupNo)+'</dd></div>':"")+
-      (p.plate? '<div><dt>Plate / title</dt><dd>'+esc(p.plate)+'</dd></div>':"")+
+      (p.plate? '<div><dt>Plate</dt><dd>'+esc(p.plate)+'</dd></div>':"")+
+      (p.vin? '<div><dt>VIN</dt><dd>'+esc(p.vin)+'</dd></div>':"")+
+      (p.titleNo? '<div><dt>Title no.</dt><dd>'+esc(p.titleNo)+'</dd></div>':"")+
       '<div><dt>Covers</dt><dd>'+esc(p.holder||"—")+'</dd></div>'+
       '<div><dt>'+esc(termLabel)+'</dt><dd>'+esc(termVal)+'</dd></div>'+
       '<div><dt>'+esc(premLabel)+'</dt><dd>'+(p.premium? money(p.premium)+freqLabel : "—")+'</dd></div>'+
@@ -1040,7 +1054,7 @@
     var list=policies.filter(function(p){
       if(filter!=="All" && p.type!==filter) return false;
       if(!q) return true;
-      return (p.carrier+" "+p.number+" "+p.holder+" "+p.type+" "+p.agent+" "+(p.memberId||"")+" "+(p.groupNo||"")+" "+(p.plate||"")).toLowerCase().indexOf(q)>-1;
+      return (p.carrier+" "+p.number+" "+p.holder+" "+p.type+" "+p.agent+" "+(p.memberId||"")+" "+(p.groupNo||"")+" "+(p.plate||"")+" "+(p.vin||"")+" "+(p.titleNo||"")).toLowerCase().indexOf(q)>-1;
     });
     list.sort(function(a,b){
       if(sort==="carrier") return a.carrier.localeCompare(b.carrier);
@@ -1132,6 +1146,8 @@
       if($("fMemberId")) $("fMemberId").value=p.memberId||"";
       if($("fGroup")) $("fGroup").value=p.groupNo||"";
       if($("fPlate")) $("fPlate").value=p.plate||"";
+      if($("fVin")) $("fVin").value=p.vin||"";
+      if($("fTitle")) $("fTitle").value=p.titleNo||"";
       $("fStart").value=p.start||""; $("fEnd").value=p.end||"";
       $("fPremium").value=p.premium||""; $("fFreq").value=p.freq||"year";
       $("fAgent").value=p.agent||""; $("fPhone").value=p.phone||""; $("fNotes").value=p.notes||"";
@@ -1179,7 +1195,7 @@
     var data={
       type:$("fType").value, carrier:carrier, website:web,
       number:$("fNumber").value.trim(), holder:$("fHolder").value.trim(),
-      memberId:($("fMemberId")?$("fMemberId").value.trim():""), groupNo:($("fGroup")?$("fGroup").value.trim():""), plate:($("fPlate")?$("fPlate").value.trim():""),
+      memberId:($("fMemberId")?$("fMemberId").value.trim():""), groupNo:($("fGroup")?$("fGroup").value.trim():""), plate:($("fPlate")?$("fPlate").value.trim():""), vin:($("fVin")?$("fVin").value.trim():""), titleNo:($("fTitle")?$("fTitle").value.trim():""),
       start:$("fStart").value, end:$("fEnd").value,
       premium:parseFloat($("fPremium").value)||0, freq:$("fFreq").value,
       agent:$("fAgent").value.trim(), phone:$("fPhone").value.trim(),
@@ -1270,6 +1286,10 @@
     if(grp || rxParts.length){ out.groupNo=((grp?("Group "+grp[1]):"")+(rxParts.length?((grp?" · ":"")+rxParts.join(" · ")):"")).trim(); out.found.push("Group / Rx: "+out.groupNo); }
     var plateM=text.toUpperCase().match(/\b(?:PLATE|REG(?:ISTRATION)?)\s*[:#]?\s*([A-Z]{3}[\-\s]?\d{4})\b/);
     if(plateM){ out.plate=plateM[1]; out.found.push("Plate: "+out.plate); }
+    if(!out.plate && /(registration|penndot)/i.test(text)){
+      var loose=text.toUpperCase().match(/\b([A-Z]{3}\d{4})\b/);
+      if(loose){ out.plate=loose[1]; out.found.push("Plate: "+out.plate); }
+    }
     var low=text.toLowerCase();
     if(/(driver'?s license|operator'?s license|commercial driver)/.test(low)) out.type="License";
     else if(/(admit one|ticketmaster|stubhub|eventbrite|seatgeek|general admission)/.test(low)) out.type="Tickets";
@@ -1348,11 +1368,7 @@
       if(p.end){ $("fEnd").value=p.end; }
       if(p.phone && !$("fPhone").value){ $("fPhone").value=p.phone; }
       if(p.holder && !$("fHolder").value){ $("fHolder").value=p.holder; }
-      if(p.vin){
-        var cur=$("fNotes").value;
-        if(cur.indexOf(p.vin)===-1) $("fNotes").value=(cur?cur+" · ":"")+"VIN "+p.vin+" (from card photo)";
-        if(!$("fHolder").value) $("fHolder").value="Vehicle — VIN "+p.vin;
-      }
+      if(p.vin && $("fVin")){ $("fVin").value=p.vin; }
       refreshCarrierHint(true);
       if(p.found.length){
         setScanStatus("Done — here's what we pulled off the photo. Check it over, fill in anything missing, then Save.","ok");
@@ -1364,7 +1380,7 @@
       setScanStatus("We couldn't read that photo. Try a closer, straight-on shot in good light — or type the details in below.","warn");
     });
   }
-  ["photoInput","scanFileTop","scanFileEmpty"].forEach(function(id){
+  ["photoInput","photoInputFile","scanFileTop","scanFileTopFile","scanFileEmpty","scanFileEmptyFile"].forEach(function(id){
     var el=$(id); if(!el) return;
     el.addEventListener("change", function(e){
       var f=e.target.files && e.target.files[0];
