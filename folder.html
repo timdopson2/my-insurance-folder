@@ -87,7 +87,7 @@
   /* Video-style rows (Dec 18, 2026): the inside of the folder mirrors the commercial's demo —
      a clean list of rows (thumbnail, name, key number, chevron); tap a row to open its card. */
   .row-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;cursor:pointer;text-align:left}
-  .thumb{width:54px;height:54px;border-radius:12px;overflow:hidden;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:0 0 auto}
+  .thumb{width:76px;height:76px;border-radius:14px;overflow:hidden;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:2.1rem;flex:0 0 auto}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .row-main{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
   .row-name{font-weight:800;font-size:1.06rem;line-height:1.2}
@@ -228,6 +228,19 @@
   .svc-block h4{margin:0;font-size:1rem}
   .svc-panel{margin-top:12px;background:var(--surface-2);border-radius:12px;padding:14px}
   .svc-panel .claim-num{display:inline-flex;margin:10px 0 4px}
+  /* Big category tiles (Dec 19, 2026): home is a scroll of big folder tiles */
+  .tiles{display:grid;grid-template-columns:1fr;gap:14px;max-width:680px;margin:0 auto}
+  .tile{display:flex;align-items:center;gap:20px;width:100%;min-height:33vh;border:1px solid var(--line);border-radius:22px;padding:22px;cursor:pointer;font:inherit;color:#101828;text-align:left;box-shadow:var(--shadow)}
+  .tile:active{transform:scale(.99)}
+  .tile .tile-glyph{font-size:92px;line-height:1;flex:0 0 auto}
+  .tile .tile-name{display:block;font-size:1.65rem;font-weight:800;line-height:1.15}
+  .tile .tile-count{display:block;font-size:1.02rem;font-weight:600;color:#44506b;margin-top:4px}
+  .tile .tile-chev{margin-left:auto;font-size:2rem;color:#5b6b82;flex:0 0 auto}
+  @media(max-width:420px){ .tile{gap:14px;padding:18px} .tile .tile-glyph{font-size:72px} .tile .tile-name{font-size:1.4rem} }
+  .detect-note{background:var(--green-bg);color:var(--green);border-radius:10px;padding:10px 12px;font-weight:700;font-size:.95rem;margin:0 0 16px}
+  .backbtn.mainbtn{background:var(--gold);border-color:var(--gold);color:#231a02;font-size:1.05rem;padding:12px 22px;min-height:56px}
+  /* Guide-voice speaker button (Dec 19, 2026): one control, every view */
+  .spk-btn{position:fixed;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));width:58px;height:58px;border-radius:50%;border:1px solid var(--line);background:var(--gold);color:#231a02;font-size:1.55rem;cursor:pointer;box-shadow:var(--shadow);z-index:60;display:flex;align-items:center;justify-content:center;padding:0}
   footer{margin-top:28px;color:var(--muted);font-size:.9rem;text-align:center}
   footer .brand-line{font-size:.95rem}
   footer .brand-line a{font-weight:700}
@@ -248,19 +261,15 @@
         <div class="stat"><b id="statPremium">$0</b><span>per year in premiums</span></div>
       </div>
       <div class="band-row">
-        <label class="btn btn-gold" for="scanFileTop" style="cursor:pointer">📸 Scan a card photo</label>
         <input class="hidden" type="file" id="scanFileTop" accept="image/*" capture="environment">
-        <label class="btn btn-outline" for="scanFileTopFile" style="cursor:pointer">🖼 Choose from photos</label>
-        <input class="hidden" type="file" id="scanFileTopFile" accept="image/*">
+        <input class="hidden" type="file" id="scanFileTopFile" accept="image/*,.pdf">
         <button class="btn btn-gold" id="brainOpenBtn" type="button">💬 Ask the guide</button>
-        <button class="btn btn-outline" id="shareBtn" type="button">📤 Send this folder to someone</button>
         <button class="btn btn-ghost" id="agentBtn" type="button">🏢 My Agent</button>
+        <button class="btn btn-outline" id="shareBtn" type="button">📤 Send this folder to someone</button>
         <span id="shareNote" class="tiny muted" role="status"></span>
-        <button class="btn btn-ghost" id="addTop" type="button">＋ Add a policy by hand</button>
-        <button class="btn btn-ghost" id="exportBtn" type="button">Download my wallet</button>
         <button class="btn btn-ghost" id="emailWalletBtn" type="button">✉️ Email my wallet to me</button>
+        <button class="btn btn-ghost" id="exportBtn" type="button">Download my wallet</button>
         <button class="btn btn-ghost" id="importEmailBtn" type="button">📥 Import from email</button>
-        <label class="btn btn-ghost" for="importFile" style="cursor:pointer">Import wallet file</label>
         <input class="hidden" type="file" id="importFile" accept="application/json,.json">
       </div>
       <div class="press-wrap">
@@ -335,24 +344,19 @@
       <option value="type">Sort: Type</option>
     </select>
   </div>
-  <div class="section-head" style="margin-bottom:8px">
-    <h2>Every slot in the wallet</h2>
-    <p>Tap the category below that you want to save to your wallet</p>
-  </div>
-  <div class="slots" aria-label="Wallet slots">
-    <button class="slot" type="button" data-quick="Auto"><span class="icon" aria-hidden="true">🚗</span><span><b>Auto insurance + registration</b><span>Insurance card &amp; registration photo, plate, VIN and policy no. Card links to your insurer and to PennDOT for renewal.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Home"><span class="icon" aria-hidden="true">🏠</span><span><b>Home insurance</b><span>Photo of the declarations page, policy no. and renewal date. Card links straight to the home company for bills, claims &amp; documents.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Health"><span class="icon" aria-hidden="true">🩺</span><span><b>Health insurance</b><span>Card photo (front &amp; back), Member ID and group no. Card links to the health plan's own site.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Dental"><span class="icon" aria-hidden="true">🦷</span><span><b>Dental</b><span>Card photo, Member ID and group no. — what the dentist's office asks for. Card links to the dental company.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Prescription"><span class="icon" aria-hidden="true">💊</span><span><b>Prescriptions (Rx)</b><span>Rx card photo plus Member ID, BIN, PCN and group — what the pharmacy types in. Card links to the Rx / pharmacy company.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Life"><span class="icon" aria-hidden="true">🛡️</span><span><b>Life insurance</b><span>Policy photo / page, policy no. and beneficiary note. Card links to the life company and its claims phone.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Gym"><span class="icon" aria-hidden="true">🏋️</span><span><b>Gym membership</b><span>Membership card photo and member / account no. Card links to the gym to manage billing and freezes.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Registration"><span class="icon" aria-hidden="true">🪪</span><span><b>Vehicle registration</b><span>Registration card photo, plate, title no. and expiration. Renewal happens on PennDOT's official site — one tap from the card.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="License"><span class="icon" aria-hidden="true">🆔</span><span><b>Driver's license</b><span>Photo of the license — front, and the back too if you want it — plus the license number and expiration, here for the days the plastic is left at home. Card links to PennDOT to renew or replace it.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Business"><span class="icon" aria-hidden="true">🏢</span><span><b>Business insurance</b><span>Policy photo / dec page, policy no. and certificate notes. Card links to the carrier for certificates &amp; claims.</span></span><span class="slot-add">Add +</span></button>
-    <button class="slot" type="button" data-quick="Tickets"><span class="icon" aria-hidden="true">🎟️</span><span><b>Event tickets</b><span>Movie, concert, game — photograph the whole ticket with the barcode or QR code in the picture, plus the event, date and seat. Pull it up at the door and they scan it right off your phone.</span></span><span class="slot-add">Add +</span></button>
+  <div style="max-width:680px;margin:16px auto 0">
+    <button class="btn btn-gold" id="addBigBtn" type="button" style="width:100%;min-height:66px;font-size:1.25rem;font-weight:800">➕ Add a card or document</button>
   </div>
 
+  <div id="tilesSection">
+    <div class="section-head" style="margin-bottom:8px">
+      <h2>Your folders</h2>
+      <p>Tap a folder to open it</p>
+    </div>
+    <div class="tiles" id="catTiles" aria-label="Your folders"></div>
+  </div>
+
+  <div id="resultsSection" class="hidden">
   <div class="section-head">
     <h2>Your cards &amp; policies</h2>
     <p id="countLine">Nothing stored yet</p>
@@ -365,7 +369,7 @@
       <label class="btn btn-gold btn-sm" for="scanFileEmpty" style="cursor:pointer">📸 Scan a card photo</label>
       <input class="hidden" type="file" id="scanFileEmpty" accept="image/*" capture="environment">
       <label class="btn btn-outline btn-sm" for="scanFileEmptyFile" style="cursor:pointer">🖼 Choose from photos</label>
-      <input class="hidden" type="file" id="scanFileEmptyFile" accept="image/*">
+      <input class="hidden" type="file" id="scanFileEmptyFile" accept="image/*,.pdf">
     </div>
     <div class="quick">
       <button class="btn btn-navy btn-sm" data-quick="Auto" type="button">🚗 Add auto</button>
@@ -384,6 +388,7 @@
 
   <div id="grid" class="grid" aria-live="polite"></div>
   <p id="noResults" class="hidden" style="color:var(--muted);text-align:center;padding:18px 0">No policies match that search. Try a different company name or clear the filter above.</p>
+  </div><!-- /resultsSection -->
 
   <div class="section-head">
     <h2>More</h2>
@@ -476,7 +481,7 @@
   </div><!-- /viewHome -->
 
   <div id="viewCategory" class="view hidden">
-    <button class="backbtn" type="button" data-back>← Back to my wallet</button>
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
     <div class="section-head" style="margin-top:12px"><h2><span id="catIcon" aria-hidden="true"></span> <span id="catTitle">Category</span></h2><p id="catCount"></p></div>
     <div id="catGrid" class="grid"></div>
     <p id="catEmpty" class="hidden" style="color:var(--muted);text-align:center;padding:10px 0">Nothing in here yet — tap below to add the first one.</p>
@@ -485,26 +490,27 @@
 
   <div id="viewCard" class="view hidden">
     <button class="backbtn" type="button" data-back>← Back</button>
+    <button class="backbtn mainbtn" type="button" data-home style="margin-left:8px">🏠 Main screen</button>
     <div id="cardDetail" style="max-width:680px;margin:12px auto 0"></div>
   </div>
 
   <div id="viewRenew" class="view hidden">
-    <button class="backbtn" type="button" data-back>← Back to my wallet</button>
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
     <div id="renewMount"></div>
   </div>
 
   <div id="viewHelp" class="view hidden">
-    <button class="backbtn" type="button" data-back>← Back to my wallet</button>
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
     <div id="helpMount"></div>
   </div>
 
   <div id="viewBackup" class="view hidden">
-    <button class="backbtn" type="button" data-back>← Back to my wallet</button>
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
     <div id="backupMount"></div>
   </div>
 
   <div id="viewAgent" class="view hidden">
-    <button class="backbtn" type="button" data-back>← Back to my wallet</button>
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
     <section class="panel" style="max-width:680px;margin:12px auto 0" aria-labelledby="agentH">
       <h2 id="agentH">🏢 My Agent — C Dopson Insurance Group</h2>
       <p>887 Main Street, Darby, PA 19023<br>
@@ -540,6 +546,7 @@
     <h2 id="dlgTitle">Add a card</h2>
     <p class="sub">Only the type and company are required. Fill in as much as you have — you can edit it any time.</p>
     <p class="sub" id="typeHint" style="background:var(--surface-2);border-radius:10px;padding:10px 12px"></p>
+    <p class="detect-note hidden" id="detectNote" role="status"></p>
     <div class="scan-box" id="scanBox">
       <h3 id="scanTitle">📸 Card photo slot — add the photo for this card</h3>
       <p id="scanHelp">Photograph the card for whatever you're adding: auto insurance or registration card, home declarations page, health / dental / prescription card (front first — the back often has the group and pharmacy numbers), life policy page, or gym membership card. We'll read it, fill in the form below, <strong>keep the photo on the saved card</strong>, and link the card to that company's site.</p>
@@ -547,7 +554,7 @@
         <label class="btn btn-gold btn-sm" for="photoInput" style="cursor:pointer">📸 Take a photo</label>
         <input class="hidden" type="file" id="photoInput" accept="image/*" capture="environment">
         <label class="btn btn-outline btn-sm" for="photoInputFile" style="cursor:pointer">🖼 Choose from photos / file</label>
-        <input class="hidden" type="file" id="photoInputFile" accept="image/*">
+        <input class="hidden" type="file" id="photoInputFile" accept="image/*,.pdf">
         <button class="btn btn-outline btn-sm hidden" type="button" id="scanAgainBtn">Scan a different photo</button>
         <button class="btn btn-outline btn-sm hidden" type="button" id="removePhotoBtn">Remove photo</button>
       </div>
@@ -676,6 +683,23 @@
   </div>
 </dialog>
 
+<!-- Add a card or document — the one add path -->
+<dialog id="addDlg" aria-labelledby="addDlgTitle">
+  <div class="sheet">
+    <h2 id="addDlgTitle">Add a card or document</h2>
+    <p class="sub">Take a photo, scan one you already have, or pick a file. The wallet reads it and files it under the right folder for you.</p>
+    <div style="display:grid;gap:10px">
+      <button class="btn btn-gold" id="addChoicePhoto" type="button" style="min-height:60px;font-size:1.1rem">📸 Take a photo</button>
+      <button class="btn btn-navy" id="addChoiceScan" type="button" style="min-height:60px;font-size:1.1rem">🔍 Scan</button>
+      <button class="btn btn-outline" id="addChoiceFile" type="button" style="min-height:60px;font-size:1.1rem">📥 Download / pick a file</button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="button" id="addChoiceHand">Type it in by hand instead</button>
+      <button class="btn btn-outline" type="button" id="addCancel">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Delete confirm dialog -->
 <dialog id="delDlg" aria-labelledby="delTitle">
   <div class="sheet">
@@ -689,6 +713,7 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
+<button class="spk-btn" id="spkBtn" type="button" aria-label="Guide voice on or off">🔊</button>
 
 <script>
 (function(){
@@ -743,6 +768,16 @@
     Renters:"📸 Renters policy photo slot — declarations page", Umbrella:"📸 Umbrella policy photo slot — declarations page", Flood:"📸 Flood policy photo slot — declarations page", Pet:"📸 Pet policy photo slot — policy page", Tickets:"📸 Ticket photo slot — the whole ticket, barcode / QR code in the frame", Other:"📸 Card photo slot — front of the card"
   };
   function iconFor(t){ for(var i=0;i<TYPES.length;i++){ if(TYPES[i].id===t) return TYPES[i].icon; } return "📄"; }
+  // Big-tile visuals for the home folders (Dec 19, 2026): one big picture per
+  // folder — house for Home, apartment building for Renters, car for Auto,
+  // weights for Gym, and so on — on a soft tint per folder.
+  var TILE_ICON={Auto:"🚗",Registration:"🚘",License:"🪪",Home:"🏠",Renters:"🏢",Life:"🛡️",Health:"🩺",Dental:"🦷",Prescription:"💊",Gym:"🏋️",Business:"💼",Umbrella:"☂️",Flood:"🌊",Pet:"🐾",Tickets:"🎟️",Other:"📁"};
+  function tileIconFor(t){ return TILE_ICON[t] || "📁"; }
+  var TILE_TINT={Auto:"#dbe7fd",Registration:"#e2e8f2",License:"#f6ecd2",Home:"#fdeed3",Renters:"#e7defa",Life:"#dff2e2",Health:"#fde3e3",Dental:"#dcf2f2",Prescription:"#f6e0f1",Gym:"#e9f4d6",Business:"#e3e8f0",Umbrella:"#dff1fb",Flood:"#d6ecfa",Pet:"#fdeeda",Tickets:"#fae0ec",Other:"#eceff3"};
+  function tileTintFor(t){ return TILE_TINT[t] || "#eceff3"; }
+  // A PDF picked as a file is stored in the card's photo field as a data URL
+  // (same storage pattern as photos) — tell it apart by its prefix.
+  function isPdfPhoto(p){ return !!(p && typeof p.photo==="string" && p.photo.indexOf("data:application/pdf")===0); }
   var openIds = {}; // which saved cards are expanded (video-style rows stay open across re-renders)
   var currentPhoto = "";
   var currentOcrText = ""; // text read off the card photo, kept on the card so search can find any word on it // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
@@ -947,7 +982,7 @@
     if(!Array.isArray(arr)) return null;
     var clean=arr.filter(function(p){ return p && p.carrier && p.type; }).map(function(p){
       var copy={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)) copy[k]=p[k]; }
-      if(copy.photo && (!/^data:image\//.test(copy.photo) || copy.photo.length>900000)) delete copy.photo;
+      if(copy.photo && (!/^data:(image\/|application\/pdf)/.test(copy.photo) || copy.photo.length>900000)) delete copy.photo;
       copy.id=copy.id || ("p"+Date.now().toString(36)+Math.floor(Math.random()*99999));
       return copy;
     });
@@ -1015,6 +1050,7 @@
     var band=document.querySelector(".band");
     if(band) band.style.display = (id==="viewHome") ? "" : "none";
     window.scrollTo(0,0);
+    narrateView(id);
   }
   function goView(id){ var cur=currentViewId(); if(cur!==id) navStack.push(cur); showView(id); }
   function goBack(){ showView(navStack.pop() || "viewHome"); }
@@ -1022,6 +1058,71 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function(b){
     b.addEventListener("click", goBack);
   });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-home]"), function(b){
+    b.addEventListener("click", goHome);
+  });
+
+  // ---- Guide voice (Dec 19, 2026): the speaker button is on every view.
+  // When a view opens, the guide greets you and says what the screen is for
+  // (1–2 short sentences), spoken with speechSynthesis — the same channel
+  // the Ask-the-guide chat speaks with. Browsers won't play sound before
+  // the first tap, so narration arms on the first tap anywhere; from then
+  // on every view change speaks. The on/off choice is kept on this device.
+  var NARRATE_KEY="my-insurance-folder:narrate";
+  var narrOn=true;
+  try{ narrOn = window.localStorage.getItem(NARRATE_KEY)!=="off"; }catch(e){}
+  var narrArmed=false;
+  function viewLine(id){
+    if(id==="viewIntro") return "Welcome to My Insurance Folder. Tap Find my wallet to open your folder.";
+    if(id==="viewCategory") return "This is your "+shortLabel(catType||"Other")+" folder. Tap a card to see it big, or tap Add to put a new one in.";
+    if(id==="viewCard") return "Here's your card, big and clear. You can send it, ask your agent, or go back to the main screen.";
+    if(id==="viewAgent") return "This is your agent's page. Tap to call the office, send an email, or get a new quote.";
+    if(id==="viewRenew") return "These are your cards coming up for renewal, soonest first. Tap one to open it.";
+    if(id==="viewHelp") return "This page shows how the wallet works, step by step.";
+    if(id==="viewBackup") return "This page backs up your wallet and moves it to another phone.";
+    return "Welcome to your folder. Tap a picture to open that folder, or tap Add to put a new card in.";
+  }
+  function speakLine(text){
+    try{
+      if(!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang="en-US";
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function narrateView(id){
+    if(!narrOn || !narrArmed) return;
+    speakLine(viewLine(id));
+  }
+  function updateSpkBtn(){
+    var b=$("spkBtn"); if(!b) return;
+    b.textContent = narrOn ? "🔊" : "🔇";
+    b.setAttribute("aria-label", narrOn ? "Guide voice is on — tap to turn it off" : "Guide voice is off — tap to hear this screen");
+  }
+  document.addEventListener("pointerdown", function(){
+    if(narrArmed) return;
+    narrArmed=true;
+    narrateView(currentViewId());
+  }, true);
+  (function(){
+    var spk=$("spkBtn");
+    if(!spk) return;
+    updateSpkBtn();
+    spk.addEventListener("click", function(){
+      narrArmed=true;
+      if(narrOn){
+        narrOn=false;
+        try{ window.localStorage.setItem(NARRATE_KEY,"off"); }catch(e){}
+        try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+      } else {
+        narrOn=true;
+        try{ window.localStorage.setItem(NARRATE_KEY,"on"); }catch(e){}
+        speakLine(viewLine(currentViewId()));
+      }
+      updateSpkBtn();
+    });
+  })();
   Array.prototype.forEach.call(document.querySelectorAll("[data-nav]"), function(b){
     b.addEventListener("click", function(){ goView("view"+b.getAttribute("data-nav")); });
   });
@@ -1052,16 +1153,18 @@
     else if(p.type==="Health"||p.type==="Dental"||p.type==="Prescription"||p.type==="Gym"){ numLabel="Member No."; numVal=p.memberId||p.number||""; }
     else if(p.type==="License"){ numLabel="License No."; }
     else if(p.type==="Tickets"){ numLabel="Ticket No."; }
-    var thumb=p.photo ? '<img src="'+esc(p.photo)+'" alt="">' : '<span aria-hidden="true">'+iconFor(p.type)+'</span>';
+    var hasImg = !!p.photo && !isPdfPhoto(p);
+    var thumb = hasImg ? '<img src="'+esc(p.photo)+'" alt="">' : '<span aria-hidden="true">'+(isPdfPhoto(p) ? "📄" : tileIconFor(p.type))+'</span>';
+    var thumbStyle = hasImg ? "" : ' style="background:'+tileTintFor(p.type)+'"';
     var card=document.createElement("article");
     card.className="card";
     card.innerHTML=
       '<div class="row-head" role="button" tabindex="0">'+
-      '<span class="thumb">'+thumb+'</span>'+
+      '<span class="thumb"'+thumbStyle+'>'+thumb+'</span>'+
       '<span class="row-main">'+
-      '<span class="row-name">'+esc(shortLabel(p.type))+'</span>'+
-      (numVal ? '<span class="row-num"><small>'+esc(numLabel)+'</small>'+esc(numVal)+'</span>' : '<span class="row-num"><small>Company</small>'+esc(p.carrier)+'</span>')+
-      (numVal ? (site ? '<a class="row-co" href="'+esc(site)+'" target="_blank" rel="noopener">'+esc(p.carrier)+' ↗</a>' : '<span class="row-co-plain">'+esc(p.carrier)+'</span>') : "")+
+      '<span class="row-name">'+esc(p.carrier)+'</span>'+
+      (p.holder ? '<span class="row-co-plain">'+esc(p.holder)+'</span>' : "")+
+      (numVal ? '<span class="row-num"><small>'+esc(numLabel)+'</small>'+esc(numVal)+'</span>' : '<span class="row-num"><small>Type</small>'+esc(shortLabel(p.type))+'</span>')+
       '</span>'+
       '<span class="pill '+s.cls+'">'+esc(s.label)+'</span>'+
       '<span class="chev" aria-hidden="true">›</span>'+
@@ -1070,8 +1173,6 @@
     function openIt(){ openCardPage(p.id); }
     head.addEventListener("click", openIt);
     head.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openIt(); } });
-    var coLink=card.querySelector('.row-co');
-    if(coLink) coLink.addEventListener("click", function(e){ e.stopPropagation(); });
     return card;
   }
 
@@ -1104,7 +1205,13 @@
           : '<p class="web-hint">We don’t have '+esc(p.carrier)+'’s payment page in our list — call the office and we’ll walk you to it.</p>')+
         '<div data-svc-panel></div></div>';
     }
-    return (p.photo ? '<figure class="card-photo"><img src="'+esc(p.photo)+'" alt="'+esc(typeLabel(p.type))+' card photo for '+esc(p.carrier)+'"><figcaption><span>Card photo on file</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>' : "")+
+    var photoBlock="";
+    if(isPdfPhoto(p)){
+      photoBlock='<figure class="card-photo"><div style="padding:22px;text-align:center"><div style="font-size:3rem" aria-hidden="true">📄</div><div style="font-weight:700;margin-top:6px">PDF document on file</div></div><figcaption><span>Saved with this card</span><button class="btn btn-outline btn-sm" type="button" data-act="pdf">Open / download PDF</button></figcaption></figure>';
+    } else if(p.photo){
+      photoBlock='<figure class="card-photo"><img src="'+esc(p.photo)+'" alt="'+esc(typeLabel(p.type))+' card photo for '+esc(p.carrier)+'"><figcaption><span>Card photo on file</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>';
+    }
+    return photoBlock+
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;font-size:1.15rem">'+esc(typeLabel(p.type))+'</h3><span class="pill '+s.cls+'">'+esc(s.label)+'</span></div>'+
       '<div style="color:var(--muted);margin-top:2px">'+esc(p.carrier)+'</div>'+
       '<dl class="meta">'+
@@ -1124,6 +1231,7 @@
       (p.notes? '<div class="notes">'+esc(p.notes)+'</div>':"")+
       '<div class="card-actions">'+
       '<a class="btn btn-navy btn-sm" href="'+esc(siteHref)+'" target="_blank" rel="noopener">'+siteLabel+'</a>'+
+      '<button class="btn btn-outline btn-sm" type="button" data-act="send">📤 Send this document</button>'+
       (isReg? '<a class="btn btn-outline btn-sm" href="https://www.pa.gov/services/penndot/renew-a-vehicle-registration.html" target="_blank" rel="noopener">Renew at PennDOT ↗</a>':"")+
       (p.phone? '<a class="btn btn-outline btn-sm" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">Call</a>':"")+
       '<button class="btn btn-outline btn-sm" data-act="edit">Edit</button>'+
@@ -1176,6 +1284,58 @@
     window.location.href="mailto:"+AGENCY_EMAIL+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\n"));
   }
 
+  // ---- Send one document out of the app (Dec 19, 2026) ----
+  function dataUrlToBlob(durl){
+    var parts=String(durl||"").split(",");
+    var mime=(parts[0].match(/data:([^;]+)/)||[])[1]||"application/octet-stream";
+    var bin=atob(parts.slice(1).join(","));
+    var arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    return new Blob([arr],{type:mime});
+  }
+  function openPdf(p){
+    if(!isPdfPhoto(p)) return;
+    try{
+      var url=URL.createObjectURL(dataUrlToBlob(p.photo));
+      window.open(url,"_blank");
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+    }catch(e){ toast("Couldn't open that PDF on this device"); }
+  }
+  function docShareText(p){
+    var lines=[typeLabel(p.type)+" — "+p.carrier];
+    if(p.number) lines.push("Policy / account no.: "+p.number);
+    if(p.memberId) lines.push("Member ID: "+p.memberId);
+    if(p.groupNo) lines.push("Group / Rx: "+p.groupNo);
+    if(p.plate) lines.push("Plate: "+p.plate);
+    if(p.holder) lines.push("Covers: "+p.holder);
+    if(p.start || p.end) lines.push("Term: "+fmtDate(p.start)+" to "+fmtDate(p.end));
+    lines.push("Shared from My Insurance Folder");
+    return lines.join("\n");
+  }
+  function sendDocument(p){
+    var title=typeLabel(p.type)+" — "+p.carrier;
+    var text=docShareText(p);
+    function mailFallback(){
+      window.location.href="mailto:?subject="+encodeURIComponent(title)+"&body="+encodeURIComponent(text);
+    }
+    function textShare(){
+      if(navigator.share){ navigator.share({title:title, text:text}).catch(function(){}); }
+      else mailFallback();
+    }
+    if(p.photo && navigator.share && typeof File!=="undefined"){
+      try{
+        var blob=dataUrlToBlob(p.photo);
+        var fname=(shortLabel(p.type)+"-"+p.carrier).replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+"."+(isPdfPhoto(p)?"pdf":"jpg");
+        var file=new File([blob], fname, {type:blob.type});
+        if(navigator.canShare && navigator.canShare({files:[file]})){
+          navigator.share({title:title, text:text, files:[file]}).catch(function(err){ if(!err || err.name!=="AbortError") textShare(); });
+          return;
+        }
+      }catch(e){}
+    }
+    textShare();
+  }
+
   function openCardPage(id){
     var p=null;
     for(var i=0;i<policies.length;i++){ if(policies[i].id===id){ p=policies[i]; break; } }
@@ -1183,6 +1343,10 @@
     var host=$("cardDetail");
     host.innerHTML='<article class="card" style="padding:16px">'+cardDetailHTML(p)+'</article>';
     host.querySelector('[data-act="edit"]').addEventListener("click", function(){ openForm(p); });
+    var sendBtn=host.querySelector('[data-act="send"]');
+    if(sendBtn) sendBtn.addEventListener("click", function(){ sendDocument(p); });
+    var pdfBtn=host.querySelector('[data-act="pdf"]');
+    if(pdfBtn) pdfBtn.addEventListener("click", function(){ openPdf(p); });
     var claimBtn=host.querySelector('[data-svc="claim"]');
     if(claimBtn) claimBtn.addEventListener("click", function(){ showClaimPanel(p, host); });
     var askBtn=host.querySelector('[data-svc="ask"]');
@@ -1198,7 +1362,7 @@
   var catType="";
   function openCategory(type){
     catType=type;
-    $("catIcon").textContent=iconFor(type);
+    $("catIcon").textContent=tileIconFor(type);
     $("catTitle").textContent=shortLabel(type);
     var mine=policies.filter(function(p){ return p.type===type; });
     mine.sort(function(a,b){
@@ -1253,6 +1417,33 @@
 
     grid.innerHTML="";
     list.forEach(function(p){ grid.appendChild(buildRow(p)); });
+
+    // Big folder tiles on the home screen (Dec 19, 2026): one big tile per
+    // category, picture + name + how many cards are inside; tap opens that
+    // category's own page. While a search is typed in, the flat results
+    // list takes over the home screen instead.
+    var tilesEl=$("catTiles");
+    if(tilesEl){
+      tilesEl.innerHTML="";
+      TYPES.forEach(function(t){
+        if(t.id==="All") return;
+        var n=0;
+        policies.forEach(function(pp){ if(pp.type===t.id) n++; });
+        var b=document.createElement("button");
+        b.type="button"; b.className="tile";
+        b.style.background=tileTintFor(t.id);
+        b.setAttribute("aria-label", shortLabel(t.id)+" folder, "+(n ? (n+(n===1?" card":" cards")) : "empty"));
+        b.innerHTML='<span class="tile-glyph" aria-hidden="true">'+tileIconFor(t.id)+'</span>'+
+          '<span><span class="tile-name">'+esc(shortLabel(t.id))+'</span>'+
+          '<span class="tile-count">'+(n ? (n+(n===1?" card inside":" cards inside")) : "Empty — tap to add")+'</span></span>'+
+          '<span class="tile-chev" aria-hidden="true">›</span>';
+        (function(type){ b.addEventListener("click", function(){ openCategory(type); }); })(t.id);
+        tilesEl.appendChild(b);
+      });
+    }
+    var searching=q.length>0;
+    var tilesSec=$("tilesSection"); if(tilesSec) tilesSec.classList.toggle("hidden", searching);
+    var resultsSec=$("resultsSection"); if(resultsSec) resultsSec.classList.toggle("hidden", !searching);
 
     // "Coming up" strip on the home page: anything expiring within 45 days
     // (or already expired), most urgent first, max 3 lines. Hidden when
@@ -1312,6 +1503,7 @@
     $("scanAgainBtn").classList.add("hidden");
     var rb=$("removePhotoBtn"); if(rb) rb.classList.add("hidden");
     var pi=$("photoInput"); if(pi) pi.value="";
+    var dn=$("detectNote"); if(dn){ dn.classList.add("hidden"); dn.textContent=""; }
   }
   function showCurrentPhoto(){
     if(currentPhoto){
@@ -1343,7 +1535,7 @@
       $("fPremium").value=p.premium||""; $("fFreq").value=p.freq||"year";
       $("fAgent").value=p.agent||""; $("fPhone").value=p.phone||""; $("fNotes").value=p.notes||"";
       $("fWebsite").value=p.website || websiteFor(p) || "";
-      currentOcrText=p.ocrText||""; if(p.photo){ currentPhoto=p.photo; showCurrentPhoto(); }
+      currentOcrText=p.ocrText||""; if(p.photo){ currentPhoto=p.photo; if(isPdfPhoto(p)){ setScanStatus("📄 A PDF file is attached to this card — it stays attached when you save.","ok"); } else { showCurrentPhoto(); } }
     } else {
       $("dlgTitle").textContent="Add a card";
       $("fId").value="";
@@ -1354,7 +1546,15 @@
     if(!dlg.open) dlg.showModal();
     setTimeout(function(){ $("fCarrier").focus(); }, 50);
   }
-  $("addTop").addEventListener("click", function(){ openForm(null); });
+  // The one add path (Dec 19, 2026): the big home Add button opens a simple
+  // chooser — photo, scan, or file — reusing the existing capture inputs.
+  $("addBigBtn").addEventListener("click", function(){ var d=$("addDlg"); if(d && !d.open) d.showModal(); });
+  function closeAddDlg(){ var d=$("addDlg"); if(d && d.open) d.close(); }
+  $("addCancel").addEventListener("click", closeAddDlg);
+  $("addChoicePhoto").addEventListener("click", function(){ closeAddDlg(); $("scanFileTop").click(); });
+  $("addChoiceScan").addEventListener("click", function(){ closeAddDlg(); $("scanFileTopFile").click(); });
+  $("addChoiceFile").addEventListener("click", function(){ closeAddDlg(); $("photoInputFile").click(); });
+  $("addChoiceHand").addEventListener("click", function(){ closeAddDlg(); openForm(null); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-quick]"), function(b){
     b.addEventListener("click", function(){
       var t=b.getAttribute("data-quick");
@@ -1524,8 +1724,30 @@
       img.src=url;
     }catch(e){}
   }
+  function handlePdfFile(file){
+    // A picked PDF is filed as a document: stored in the card's photo field
+    // as a data URL (the same way photos are stored), named by its file name.
+    var reader=new FileReader();
+    reader.onload=function(){
+      var durl=String(reader.result||"");
+      if(durl.indexOf("data:application/pdf")!==0){ toast("That file couldn't be read as a PDF"); return; }
+      if(durl.length>900000){ toast("That PDF is too big to keep in the folder — try a smaller file"); return; }
+      if(!dlg.open) openForm(null);
+      resetScanUI();
+      currentPhoto=durl;
+      var fname=file.name||"document.pdf";
+      if(!$("fCarrier").value.trim()) $("fCarrier").value=fname.replace(/\.pdf$/i,"");
+      if(!$("fHolder").value.trim()) $("fHolder").value=fname;
+      refreshCarrierHint(false);
+      setScanStatus("📄 "+fname+" attached — it will be saved with this card. Pick its type above, check the details, then tap Save.","ok");
+      $("scanFound").innerHTML="<b>File attached:</b> 📄 "+esc(fname);
+    };
+    reader.onerror=function(){ toast("Couldn't read that PDF file"); };
+    reader.readAsDataURL(file);
+  }
   function handlePhotoFile(file){
     if(!file) return;
+    if(file.type==="application/pdf" || /\.pdf$/i.test(file.name||"")){ handlePdfFile(file); return; }
     if(!dlg.open) openForm(null);
     var keepType=$("fType").value;
     resetScanUI();
@@ -1562,6 +1784,11 @@
       if(p.holder && !$("fHolder").value){ $("fHolder").value=p.holder; }
       if(p.vin && $("fVin")){ $("fVin").value=p.vin; }
       refreshCarrierHint(true);
+      var dn=$("detectNote");
+      if(dn){
+        if(p.type){ dn.textContent="✓ This looks like a "+shortLabel(p.type)+" — it will be filed under "+shortLabel(p.type)+". Just check the details and tap Save."; dn.classList.remove("hidden"); }
+        else { dn.classList.add("hidden"); dn.textContent=""; }
+      }
       if(p.found.length){
         setScanStatus("Done — here's what we pulled off the photo. Check it over, fill in anything missing, then Save.","ok");
         $("scanFound").innerHTML="<b>Filled in from your photo:</b><br>"+p.found.map(esc).join("<br>");
@@ -1644,7 +1871,7 @@
   function importPolicies(arr, sourceLabel){
     var clean=(arr||[]).filter(function(p){ return p && p.carrier && p.type; }).map(function(p){
       var copy={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)) copy[k]=p[k]; }
-      if(copy.photo && (!/^data:image\//.test(copy.photo) || copy.photo.length>900000)) delete copy.photo;
+      if(copy.photo && (!/^data:(image\/|application\/pdf)/.test(copy.photo) || copy.photo.length>900000)) delete copy.photo;
       copy.id=copy.id || ("p"+Date.now().toString(36)+Math.floor(Math.random()*99999));
       return copy;
     });
