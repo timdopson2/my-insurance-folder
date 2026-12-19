@@ -244,6 +244,9 @@
         <input class="hidden" type="file" id="scanFileTop" accept="image/*" capture="environment">
         <label class="btn btn-outline" for="scanFileTopFile" style="cursor:pointer">🖼 Choose from photos</label>
         <input class="hidden" type="file" id="scanFileTopFile" accept="image/*">
+        <button class="btn btn-gold" id="brainOpenBtn" type="button">💬 Ask the guide</button>
+        <button class="btn btn-outline" id="shareBtn" type="button">📤 Send this folder to someone</button>
+        <span id="shareNote" class="tiny muted" role="status"></span>
         <button class="btn btn-ghost" id="addTop" type="button">＋ Add a policy by hand</button>
         <button class="btn btn-ghost" id="exportBtn" type="button">Download my wallet</button>
         <button class="btn btn-ghost" id="emailWalletBtn" type="button">✉️ Email my wallet to me</button>
@@ -313,7 +316,7 @@
   <div class="toolbar">
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="search" type="search" placeholder="Search by company, account / member number, plate, or name…" aria-label="Search cards and policies">
+      <input id="search" type="search" placeholder="Search by company, number, plate, name, or any word on the card…" aria-label="Search cards and policies">
     </div>
     <select id="sort" aria-label="Sort policies" style="width:auto;min-width:170px;height:48px;border-radius:999px;padding:0 36px 0 14px">
       <option value="renewal">Sort: Renewal date</option>
@@ -492,6 +495,20 @@
 </div>
 
 <!-- Add / Edit dialog -->
+<dialog id="brainDlg" aria-labelledby="brainTitle">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <h3 id="brainTitle" style="margin:0">Ask the guide</h3>
+    <button class="x" id="brainClose" type="button" aria-label="Close" style="font-size:22px;line-height:1;background:none;border:none;cursor:pointer">×</button>
+  </div>
+  <p class="tiny muted">Ask about insurance, or about using your folder. Your cards stay on this phone — only your question is sent to the guide.</p>
+  <div id="brainMsgs" style="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0"></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <input id="brainInput" type="text" placeholder="Type your question…" style="flex:1" autocomplete="off">
+    <button class="btn btn-outline hidden" id="brainMicBtn" type="button" aria-label="Speak your question">🎤</button>
+    <button class="btn btn-gold" id="brainSendBtn" type="button">Ask</button>
+  </div>
+  <p class="tiny muted" id="brainNote" role="status"></p>
+</dialog>
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <form method="dialog" class="sheet" id="policyForm" novalidate>
     <h2 id="dlgTitle">Add a card</h2>
@@ -701,7 +718,8 @@
   };
   function iconFor(t){ for(var i=0;i<TYPES.length;i++){ if(TYPES[i].id===t) return TYPES[i].icon; } return "📄"; }
   var openIds = {}; // which saved cards are expanded (video-style rows stay open across re-renders)
-  var currentPhoto = ""; // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
+  var currentPhoto = "";
+  var currentOcrText = ""; // text read off the card photo, kept on the card so search can find any word on it // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
 
   // Known companies -> official website. Matched on the name as typed / read off a card.
   var COMPANIES = [
@@ -1054,7 +1072,7 @@
     var list=policies.filter(function(p){
       if(filter!=="All" && p.type!==filter) return false;
       if(!q) return true;
-      return (p.carrier+" "+p.number+" "+p.holder+" "+p.type+" "+p.agent+" "+(p.memberId||"")+" "+(p.groupNo||"")+" "+(p.plate||"")+" "+(p.vin||"")+" "+(p.titleNo||"")).toLowerCase().indexOf(q)>-1;
+      return (p.carrier+" "+p.number+" "+p.holder+" "+p.type+" "+p.agent+" "+(p.memberId||"")+" "+(p.groupNo||"")+" "+(p.plate||"")+" "+(p.vin||"")+" "+(p.titleNo||"")+" "+(p.notes||"")+" "+(p.ocrText||"")).toLowerCase().indexOf(q)>-1;
     });
     list.sort(function(a,b){
       if(sort==="carrier") return a.carrier.localeCompare(b.carrier);
@@ -1114,7 +1132,7 @@
   // ---- Form ----
   var dlg=$("dlg"), form=$("policyForm");
   function resetScanUI(){
-    currentPhoto="";
+    currentPhoto=""; currentOcrText="";
     $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src");
     $("scanStatus").classList.add("hidden"); $("scanStatus").textContent=""; $("scanStatus").className="scan-status hidden";
     $("scanFound").textContent=""; $("scanRawWrap").classList.add("hidden"); $("scanRaw").textContent="";
@@ -1152,7 +1170,7 @@
       $("fPremium").value=p.premium||""; $("fFreq").value=p.freq||"year";
       $("fAgent").value=p.agent||""; $("fPhone").value=p.phone||""; $("fNotes").value=p.notes||"";
       $("fWebsite").value=p.website || websiteFor(p) || "";
-      if(p.photo){ currentPhoto=p.photo; showCurrentPhoto(); }
+      currentOcrText=p.ocrText||""; if(p.photo){ currentPhoto=p.photo; showCurrentPhoto(); }
     } else {
       $("dlgTitle").textContent="Add a card";
       $("fId").value="";
@@ -1199,7 +1217,7 @@
       start:$("fStart").value, end:$("fEnd").value,
       premium:parseFloat($("fPremium").value)||0, freq:$("fFreq").value,
       agent:$("fAgent").value.trim(), phone:$("fPhone").value.trim(),
-      notes:$("fNotes").value.trim(), photo:currentPhoto||""
+      notes:$("fNotes").value.trim(), photo:currentPhoto||"", ocrText:(currentOcrText||"").slice(0,4000)
     };
     var id=$("fId").value;
     if(id){
@@ -1354,6 +1372,7 @@
       if(m && m.status==="recognizing text") setScanStatus("Reading your card… "+Math.round((m.progress||0)*100)+"%","busy");
     }}).then(function(res){
       var raw=(res && res.data && res.data.text) || "";
+          currentOcrText=raw.trim().slice(0,4000);
       $("scanRaw").textContent=raw.trim()||"(no text found)";
       $("scanRawWrap").classList.remove("hidden");
       var p=parseCardText(raw);
@@ -1390,7 +1409,7 @@
   });
   $("scanAgainBtn").addEventListener("click", function(){ $("photoInput").click(); });
   var rpb=$("removePhotoBtn"); if(rpb) rpb.addEventListener("click", function(){
-    currentPhoto=""; $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src"); rpb.classList.add("hidden");
+    currentPhoto=""; currentOcrText=""; $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src"); rpb.classList.add("hidden");
     toast("Photo removed from this card — the details stay");
   });
 
@@ -1426,7 +1445,7 @@
   function encodeWallet(){
     // Photos are stripped from the email link/code — a photo would make the
     // link far too long for email. Photos travel in the downloaded wallet file.
-    var slim=policies.map(function(p){ var c={}; for(var k in p){ if(k!=="photo" && Object.prototype.hasOwnProperty.call(p,k)) c[k]=p[k]; } return c; });
+    var slim=policies.map(function(p){ var c={}; for(var k in p){ if(k!=="photo" && k!=="ocrText" && Object.prototype.hasOwnProperty.call(p,k)) c[k]=p[k]; } return c; });
     var payload=JSON.stringify({app:"My Insurance Wallet", policies:slim});
     var b64=btoa(unescape(encodeURIComponent(payload)));
     return b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -1577,6 +1596,47 @@
   })();
 
   render();
+})();
+</script>
+<script>
+(function(){
+  var BASE="https://insurance-universe-ai-brain.onrender.com";
+  var sid="folder-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*1e9).toString(36);
+  function el(id){return document.getElementById(id);}
+  var dlg=el("brainDlg"), msgs=el("brainMsgs"), input=el("brainInput"), note=el("brainNote"), micBtn=el("brainMicBtn");
+  function bubble(text,me){ var d=document.createElement("div"); d.textContent=text; d.style.cssText="max-width:88%;padding:9px 11px;border-radius:12px;line-height:1.35;"+(me?"align-self:flex-end;background:#e8eefc;":"align-self:flex-start;background:#f4f1e6;"); msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight; }
+  function speak(text){ try{ if(!("speechSynthesis" in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; speechSynthesis.speak(u); }catch(e){} }
+  function send(q){ q=(q||"").trim(); if(!q)return; bubble(q,true); input.value=""; note.textContent="The guide is thinking\u2026";
+    var ctl=("AbortController" in window)?new AbortController():null; var to=null;
+    if(ctl){ to=setTimeout(function(){try{ctl.abort();}catch(e){}},45000); }
+    var opts={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid,message:q})};
+    if(ctl)opts.signal=ctl.signal;
+    fetch(BASE+"/chat",opts).then(function(r){ if(to)clearTimeout(to); if(!r.ok)throw new Error("bad"); return r.json(); }).then(function(data){
+      note.textContent=""; var rep=(data&&typeof data.reply==="string"&&data.reply.trim())?data.reply.trim():"Sorry \u2014 I don\u2019t have an answer for that one. Please call the office at (267) 418-8036."; bubble(rep,false); speak(rep);
+    }).catch(function(){ note.textContent=""; bubble("The guide can\u2019t be reached right now. Please call the office at (267) 418-8036 and we\u2019ll help you directly.",false); });
+  }
+  el("brainOpenBtn").addEventListener("click",function(){ if(typeof dlg.showModal==="function")dlg.showModal(); else dlg.setAttribute("open",""); if(!msgs.hasChildNodes()){ bubble("Hi! I\u2019m the Insurance Universe guide. Ask me anything about insurance, or about keeping your cards in this folder.",false); } setTimeout(function(){try{input.focus();}catch(e){}},60); });
+  el("brainClose").addEventListener("click",function(){ try{speechSynthesis.cancel();}catch(e){} if(typeof dlg.close==="function")dlg.close(); else dlg.removeAttribute("open"); });
+  el("brainSendBtn").addEventListener("click",function(){ send(input.value); });
+  input.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); send(input.value); } });
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){ micBtn.classList.remove("hidden"); var rec=null;
+    micBtn.addEventListener("click",function(){ try{
+      if(rec){ rec.stop(); rec=null; note.textContent=""; return; }
+      rec=new SR(); rec.lang="en-US"; rec.interimResults=false; note.textContent="Listening\u2026 tap the mic again to stop.";
+      rec.onresult=function(ev){ var tx=""; for(var i=0;i<ev.results.length;i++)tx+=ev.results[i][0].transcript; rec=null; note.textContent=""; send(tx); };
+      rec.onerror=function(){ rec=null; note.textContent=""; };
+      rec.onend=function(){ rec=null; if(note.textContent.indexOf("Listening")===0)note.textContent=""; };
+      rec.start();
+    }catch(e){ note.textContent=""; } });
+  }
+  var shareBtn=el("shareBtn"), shareNote=el("shareNote");
+  if(shareBtn){ shareBtn.addEventListener("click",function(){
+    var data={title:"My Insurance Folder",text:"Here\u2019s your free My Insurance Folder \u2014 keep all your insurance cards in one place, right on your phone:",url:"https://myinsurancefolder.com/folder.html"};
+    if(navigator.share){ navigator.share(data).catch(function(){}); }
+    else if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(data.url).then(function(){ shareNote.textContent="Link copied \u2014 paste it into a text or email to send it."; }).catch(function(){ shareNote.textContent="Link: "+data.url; }); }
+    else { shareNote.textContent="Link: "+data.url; }
+  }); }
 })();
 </script>
 </body>
