@@ -118,7 +118,7 @@
   .notes{margin-top:12px;background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.92rem;color:var(--ink)}
   .notes:empty{display:none}
   .card-photo{margin:0 0 12px;border-radius:12px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
-  .card-photo img{width:100%;height:190px;object-fit:cover;display:block}
+  .card-photo img{width:100%;height:auto;max-height:440px;object-fit:cover;display:block}
   .card-photo figcaption{padding:8px 14px;font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px;align-items:center}
   .card-photo figcaption a{font-weight:700;white-space:nowrap}
   .slots{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
@@ -442,7 +442,7 @@
         <p>My Insurance Folder is part of the Insurance Universe family, run by C Dopson Insurance Group.</p>
         <div class="price-row">
           <div class="price"><b>Free</b><span>for C Dopson Insurance Group customers — the wallet is included with your policies</span></div>
-          <div class="price"><b>$5 / month</b><span>for everyone else — every policy, every company, one wallet</span></div>
+          <div class="price"><b>$5 / month or $49.99 / year</b><span>for everyone else — every policy, every company, one wallet</span></div>
         </div>
         <p class="fine">Questions about a policy in your wallet, or want a second look at a renewal? Call C Dopson Insurance Group, Monday–Friday 10 AM–5 PM; evenings and weekends by appointment.</p>
       </section>
@@ -1704,25 +1704,485 @@
   function setScanStatus(msg, cls){
     var s=$("scanStatus"); s.textContent=msg; s.className="scan-status"+(cls?" "+cls:""); s.classList.remove("hidden");
   }
-  function capturePhotoThumb(file){
-    // Downscale to a wallet-sized thumbnail so the photo can stay on the card
-    // and in the downloaded wallet file without ballooning its size.
+  // ================= SMART PHOTO CAPTURE =================
+  // Added 2026-12-19 (Timothy's direction): when a card/document photo is
+  // taken or picked, find the document's four corners, straighten it with a
+  // perspective warp, and store that squared-up copy as the card's photo so
+  // it fills its frame on the card page. Hand-rolled on canvas — no
+  // libraries, no network. ANY failure returns null and the caller falls
+  // back to the plain downscaled thumbnail, so a photo is never lost,
+  // blocked, or delayed by this step. (PDFs never come through here —
+  // handlePhotoFile routes them to handlePdfFile first.)
+  function scCanvas(w, h){ var c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
+  function scLoadViaImg(file, resolve, reject){
     try{
       var url=URL.createObjectURL(file);
       var img=new Image();
-      img.onload=function(){
-        try{
-          var maxW=900, scale=Math.min(1, maxW/(img.naturalWidth||maxW));
-          var c=document.createElement("canvas");
-          c.width=Math.round((img.naturalWidth||maxW)*scale); c.height=Math.round((img.naturalHeight||600)*scale);
-          c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-          currentPhoto=c.toDataURL("image/jpeg",0.82);
-          showCurrentPhoto();
-        }catch(e){}
-        try{ URL.revokeObjectURL(url); }catch(e2){}
-      };
+      img.onload=function(){ resolve({src:img, w:img.naturalWidth||0, h:img.naturalHeight||0, close:function(){ try{ URL.revokeObjectURL(url); }catch(e){} }}); };
+      img.onerror=function(){ try{ URL.revokeObjectURL(url); }catch(e){} reject(new Error("photo decode failed")); };
       img.src=url;
+    }catch(e){ reject(e); }
+  }
+  function scLoadImage(file){
+    // Decode the picked/captured file into something drawable. Prefer
+    // createImageBitmap with EXIF orientation so a sideways camera shot is
+    // baked upright before detection (the orientation signal the browser
+    // already gives us); fall back to a plain Image element.
+    return new Promise(function(resolve, reject){
+      if(window.createImageBitmap){
+        try{
+          createImageBitmap(file, {imageOrientation:"from-image"}).then(function(bmp){
+            resolve({src:bmp, w:bmp.width||0, h:bmp.height||0, close:function(){ try{ bmp.close(); }catch(e){} }});
+          }, function(){
+            createImageBitmap(file).then(function(bmp){
+              resolve({src:bmp, w:bmp.width||0, h:bmp.height||0, close:function(){ try{ bmp.close(); }catch(e){} }});
+            }, function(){ scLoadViaImg(file, resolve, reject); });
+          });
+          return;
+        }catch(e){ /* fall through to the Image path */ }
+      }
+      scLoadViaImg(file, resolve, reject);
+    });
+  }
+  function scGray(canvas){
+    var w=canvas.width, h=canvas.height;
+    var data=canvas.getContext("2d").getImageData(0,0,w,h).data;
+    var g=new Float32Array(w*h);
+    for(var i=0, j=0; i<g.length; i++, j+=4) g[i]=data[j]*0.299+data[j+1]*0.587+data[j+2]*0.114;
+    return g;
+  }
+  function scBlurPass(g, w, h){
+    // One separable [1,4,6,4,1] pass (two passes ≈ a soft Gaussian).
+    var K=[1,4,6,4,1], tmp=new Float32Array(w*h), out=new Float32Array(w*h), x, y, k;
+    for(y=0; y<h; y++){ var row=y*w;
+      for(x=0; x<w; x++){ var s=0;
+        for(k=-2; k<=2; k++){ var xx=x+k; if(xx<0) xx=0; if(xx>w-1) xx=w-1; s+=K[k+2]*g[row+xx]; }
+        tmp[row+x]=s/16;
+      }
+    }
+    for(y=0; y<h; y++) for(x=0; x<w; x++){ var s2=0;
+      for(k=-2; k<=2; k++){ var yy=y+k; if(yy<0) yy=0; if(yy>h-1) yy=h-1; s2+=K[k+2]*tmp[yy*w+x]; }
+      out[y*w+x]=s2/16;
+    }
+    return out;
+  }
+  function scOtsu(g){
+    // Otsu threshold over the value range of g (works for gray or gradients).
+    var min=Infinity, max=-Infinity, i;
+    for(i=0; i<g.length; i++){ if(g[i]<min) min=g[i]; if(g[i]>max) max=g[i]; }
+    if(!(max>min)) return min;
+    var hist=new Float64Array(256), scale=255/(max-min), total=g.length, sum=0;
+    for(i=0; i<g.length; i++){ var b=((g[i]-min)*scale)|0; if(b>255) b=255; if(b<0) b=0; hist[b]++; }
+    for(i=0; i<256; i++) sum+=i*hist[i];
+    var sumB=0, wB=0, best=-1, thr=0;
+    for(i=0; i<256; i++){
+      wB+=hist[i]; if(!wB) continue;
+      var wF=total-wB; if(!wF) break;
+      sumB+=i*hist[i];
+      var mB=sumB/wB, mF=(sum-sumB)/wF, between=wB*wF*(mB-mF)*(mB-mF);
+      if(between>best){ best=between; thr=i; }
+    }
+    return min+thr/scale;
+  }
+  function scSobel(g, w, h){
+    var out=new Float32Array(w*h);
+    for(var y=1; y<h-1; y++){ var row=y*w;
+      for(var x=1; x<w-1; x++){ var i=row+x;
+        var gx=-g[i-w-1]-2*g[i-1]-g[i+w-1]+g[i-w+1]+2*g[i+1]+g[i+w+1];
+        var gy=-g[i-w-1]-2*g[i-w]-g[i-w+1]+g[i+w-1]+2*g[i+w]+g[i+w+1];
+        out[i]=Math.sqrt(gx*gx+gy*gy);
+      }
+    }
+    return out;
+  }
+  function scDilate(m, w, h){
+    var out=new Uint8Array(w*h);
+    for(var y=0; y<h; y++) for(var x=0; x<w; x++){
+      var on=0;
+      for(var dy=-1; dy<=1 && !on; dy++){ var yy=y+dy; if(yy<0||yy>=h) continue;
+        for(var dx=-1; dx<=1; dx++){ var xx=x+dx; if(xx<0||xx>=w) continue; if(m[yy*w+xx]){ on=1; break; } }
+      }
+      out[y*w+x]=on;
+    }
+    return out;
+  }
+  function scDist(a, b){ var dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
+  function scHull(points){
+    // Andrew's monotone chain; returns hull points in cyclic order.
+    var pts=points.slice().sort(function(a,b){ return a.x-b.x || a.y-b.y; });
+    var uniq=[];
+    for(var i=0; i<pts.length; i++){ var p=pts[i], last=uniq[uniq.length-1]; if(!last || last.x!==p.x || last.y!==p.y) uniq.push(p); }
+    pts=uniq;
+    if(pts.length<3) return pts;
+    function cross(o,a,b){ return (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x); }
+    var lower=[], upper=[], j;
+    for(j=0; j<pts.length; j++){ while(lower.length>=2 && cross(lower[lower.length-2], lower[lower.length-1], pts[j])<=0) lower.pop(); lower.push(pts[j]); }
+    for(j=pts.length-1; j>=0; j--){ while(upper.length>=2 && cross(upper[upper.length-2], upper[upper.length-1], pts[j])<=0) upper.pop(); upper.push(pts[j]); }
+    lower.pop(); upper.pop();
+    return lower.concat(upper);
+  }
+  function scQuadFromHull(hull){
+    // Reduce a convex hull to its 4 dominant corners by repeatedly removing
+    // the vertex that sits closest to the straight line between its two
+    // neighbours (Douglas-Peucker style). Distance-to-chord, not triangle
+    // area: an area test punishes a true corner whose neighbouring hull
+    // points happen to be dense, and slides the corner along the edge.
+    var pts=hull.slice();
+    if(pts.length<4) return null;
+    if(pts.length>600){
+      var thin=[], st=pts.length/600;
+      for(var i=0; i<pts.length; i+=st) thin.push(pts[Math.floor(i)]);
+      pts=thin;
+    }
+    while(pts.length>4){
+      var bi=-1, bd=Infinity;
+      for(var j=0; j<pts.length; j++){
+        var a=pts[(j+pts.length-1)%pts.length], b=pts[j], c=pts[(j+1)%pts.length];
+        var vx=c.x-a.x, vy=c.y-a.y, len=Math.sqrt(vx*vx+vy*vy);
+        var dist=len>0.001
+          ? Math.abs((b.x-a.x)*vy-(b.y-a.y)*vx)/len
+          : Math.sqrt((b.x-a.x)*(b.x-a.x)+(b.y-a.y)*(b.y-a.y));
+        if(dist<bd){ bd=dist; bi=j; }
+      }
+      pts.splice(bi,1);
+    }
+    return pts;
+  }
+  function scFitLine(pts){
+    // Total-least-squares line through points: returns {nx, ny, d} with
+    // nx*x + ny*y = d and (nx, ny) a unit normal.
+    var n=pts.length, cx=0, cy=0, i;
+    for(i=0; i<n; i++){ cx+=pts[i].x; cy+=pts[i].y; }
+    cx/=n; cy/=n;
+    var sxx=0, sxy=0, syy=0;
+    for(i=0; i<n; i++){ var dx=pts[i].x-cx, dy=pts[i].y-cy; sxx+=dx*dx; sxy+=dx*dy; syy+=dy*dy; }
+    var theta=0.5*Math.atan2(2*sxy, sxx-syy);
+    var dirx=Math.cos(theta), diry=Math.sin(theta);
+    var nx=-diry, ny=dirx;
+    return {nx:nx, ny:ny, d:nx*cx+ny*cy};
+  }
+  function scLineIntersect(L1, L2){
+    var det=L1.nx*L2.ny-L2.nx*L1.ny;
+    if(Math.abs(det)<1e-6) return null;
+    return { x:(L1.d*L2.ny-L2.d*L1.ny)/det, y:(L1.nx*L2.d-L2.nx*L1.d)/det };
+  }
+  function scRefineQuad(hull, quad, w, h){
+    // The hull-to-quad reduction can slide a corner along an edge. Refine:
+    // assign hull points to the nearest of the 4 edges, fit a line to each
+    // edge's points, and take the corners as the line intersections. Any
+    // doubt (too few points, parallel lines, a corner moving implausibly
+    // far) keeps the unrefined quad.
+    if(!hull || hull.length<8 || !quad || quad.length!==4) return quad;
+    var edges=[[],[],[],[]], i, e;
+    for(i=0; i<hull.length; i++){
+      var p=hull[i], bestEdge=-1, bestDist=Infinity;
+      for(e=0; e<4; e++){
+        var a=quad[e], b=quad[(e+1)%4];
+        var vx=b.x-a.x, vy=b.y-a.y, len2=vx*vx+vy*vy;
+        if(!len2) continue;
+        var tt=((p.x-a.x)*vx+(p.y-a.y)*vy)/len2;
+        if(tt<-0.08 || tt>1.08) continue;
+        var dxp=p.x-(a.x+tt*vx), dyp=p.y-(a.y+tt*vy);
+        var dd=Math.sqrt(dxp*dxp+dyp*dyp);
+        if(dd<bestDist){ bestDist=dd; bestEdge=e; }
+      }
+      if(bestEdge>=0 && bestDist<=7) edges[bestEdge].push(p);
+    }
+    var lines=[];
+    for(e=0; e<4; e++){
+      if(edges[e].length<3) return quad;
+      lines.push(scFitLine(edges[e]));
+    }
+    var maxMove=0.075*Math.max(w, h), corners=[];
+    for(e=0; e<4; e++){
+      var pt=scLineIntersect(lines[(e+3)%4], lines[e]);
+      if(!pt) return quad;
+      if(scDist(pt, quad[e])>maxMove) return quad;
+      corners.push(pt);
+    }
+    return corners;
+  }
+  function scComponentQuad(mask, w, h){
+    // Keep only the largest blob in the mask (coarse-grid labelling), then
+    // hull its boundary points and reduce to a quadrilateral.
+    var cell=4, cw=Math.ceil(w/cell), ch=Math.ceil(h/cell), coarse=new Uint8Array(cw*ch), cx, cy, x, y;
+    for(cy=0; cy<ch; cy++) for(cx=0; cx<cw; cx++){
+      var on=0, tot=0;
+      for(y=cy*cell; y<Math.min(h,(cy+1)*cell); y++) for(x=cx*cell; x<Math.min(w,(cx+1)*cell); x++){ tot++; if(mask[y*w+x]) on++; }
+      coarse[cy*cw+cx]=(tot && on*2>=tot) ? 1 : 0;
+    }
+    var label=new Int32Array(cw*ch), best=-1, bestSize=0, cur=0, stack=[];
+    for(var i=0; i<coarse.length; i++){
+      if(!coarse[i] || label[i]) continue;
+      cur++; var size=0; stack.length=0; stack.push(i); label[i]=cur;
+      while(stack.length){
+        var p=stack.pop(); size++;
+        var px=p%cw, py=(p/cw)|0;
+        if(px>0    && coarse[p-1]  && !label[p-1]) { label[p-1]=cur;  stack.push(p-1); }
+        if(px<cw-1 && coarse[p+1]  && !label[p+1]) { label[p+1]=cur;  stack.push(p+1); }
+        if(py>0    && coarse[p-cw] && !label[p-cw]){ label[p-cw]=cur; stack.push(p-cw); }
+        if(py<ch-1 && coarse[p+cw] && !label[p+cw]){ label[p+cw]=cur; stack.push(p+cw); }
+      }
+      if(size>bestSize){ bestSize=size; best=cur; }
+    }
+    if(best<0) return null;
+    function inComp(px2, py2){
+      if(px2<0||py2<0||px2>=w||py2>=h) return false;
+      if(!mask[py2*w+px2]) return false;
+      return label[((py2/cell)|0)*cw+((px2/cell)|0)]===best;
+    }
+    var step=Math.max(1, Math.round(Math.max(w,h)/240)), pts=[];
+    for(y=0; y<h; y+=step) for(x=0; x<w; x+=step){
+      if(!inComp(x,y)) continue;
+      if(!inComp(x+step,y) || !inComp(x-step,y) || !inComp(x,y+step) || !inComp(x,y-step)) pts.push({x:x, y:y});
+    }
+    if(pts.length<4) return null;
+    var hull=scHull(pts);
+    if(!hull || hull.length<4) return null;
+    var quad=scQuadFromHull(hull);
+    if(!quad) return null;
+    return scRefineQuad(hull, quad, w, h);
+  }
+  function scOrderCorners(pts){
+    var tl=null, tr=null, br=null, bl=null, minS=Infinity, maxS=-Infinity, minD=Infinity, maxD=-Infinity;
+    for(var i=0; i<pts.length; i++){
+      var p=pts[i], s=p.x+p.y, d=p.y-p.x;
+      if(s<minS){ minS=s; tl=p; }
+      if(s>maxS){ maxS=s; br=p; }
+      if(d<minD){ minD=d; tr=p; }
+      if(d>maxD){ maxD=d; bl=p; }
+    }
+    if(!tl || !tr || !br || !bl) return null;
+    return [tl, tr, br, bl];
+  }
+  function scValidQuad(q, w, h){
+    if(!q || q.length!==4) return false;
+    for(var i=0; i<4; i++) if(!q[i]) return false;
+    var area=0;
+    for(i=0; i<4; i++){ var a=q[i], b=q[(i+1)%4]; area+=a.x*b.y-b.x*a.y; }
+    area=Math.abs(area)/2;
+    var imgArea=w*h;
+    if(area<imgArea*0.10 || area>imgArea*0.995) return false;
+    var minSide=Math.min(w,h)*0.15;
+    var sides=[scDist(q[0],q[1]), scDist(q[1],q[2]), scDist(q[2],q[3]), scDist(q[3],q[0])];
+    for(i=0; i<4; i++) if(sides[i]<minSide) return false;
+    for(i=0; i<4; i++){
+      var p=q[i], p1=q[(i+3)%4], p2=q[(i+1)%4];
+      var v1x=p1.x-p.x, v1y=p1.y-p.y, v2x=p2.x-p.x, v2y=p2.y-p.y;
+      var m1=Math.sqrt(v1x*v1x+v1y*v1y), m2=Math.sqrt(v2x*v2x+v2y*v2y);
+      if(!m1 || !m2) return false;
+      var cosA=(v1x*v2x+v1y*v2y)/(m1*m2);
+      if(cosA>1) cosA=1; if(cosA<-1) cosA=-1;
+      var ang=Math.acos(cosA)*180/Math.PI;
+      if(ang<32 || ang>148) return false;
+    }
+    return true;
+  }
+  function scDetectQuad(gray, w, h){
+    var blurred=scBlurPass(scBlurPass(gray, w, h), w, h), i, x, y;
+    // Method A — the document as a brightness region (Otsu split). The image
+    // border is background, so the document is whichever side the border
+    // is NOT on.
+    var t=scOtsu(blurred), ringSum=0, ringN=0;
+    for(x=0; x<w; x++){ ringSum+=blurred[x]+blurred[(h-1)*w+x]; ringN+=2; }
+    for(y=0; y<h; y++){ ringSum+=blurred[y*w]+blurred[y*w+w-1]; ringN+=2; }
+    var docBright=(ringSum/ringN)<t;
+    var mask=new Uint8Array(w*h), cov=0;
+    for(i=0; i<w*h; i++){ mask[i]=(docBright ? blurred[i]>=t : blurred[i]<t) ? 1 : 0; cov+=mask[i]; }
+    var frac=cov/(w*h);
+    if(frac>0.06 && frac<0.98){
+      var quadA=scComponentQuad(mask, w, h);
+      if(quadA){ var orderedA=scOrderCorners(quadA); if(scValidQuad(orderedA, w, h)) return orderedA; }
+    }
+    // Method B — the document as an outline: strong edges, dilated, then
+    // flood-fill the background from the borders; whatever the fill cannot
+    // reach is the document's inside.
+    var mag=scSobel(blurred, w, h), eth=scOtsu(mag);
+    var edges=new Uint8Array(w*h);
+    for(i=0; i<w*h; i++) edges[i]=mag[i]>eth ? 1 : 0;
+    edges=scDilate(scDilate(edges, w, h), w, h);
+    var reach=new Uint8Array(w*h), stack=[];
+    function pushB(idx){ if(!reach[idx] && !edges[idx]){ reach[idx]=1; stack.push(idx); } }
+    for(x=0; x<w; x++){ pushB(x); pushB((h-1)*w+x); }
+    for(y=0; y<h; y++){ pushB(y*w); pushB(y*w+w-1); }
+    while(stack.length){
+      var p=stack.pop(), px=p%w, py=(p/w)|0;
+      if(px>0) pushB(p-1);
+      if(px<w-1) pushB(p+1);
+      if(py>0) pushB(p-w);
+      if(py<h-1) pushB(p+w);
+    }
+    var mask2=new Uint8Array(w*h); cov=0;
+    for(i=0; i<w*h; i++){ mask2[i]=reach[i] ? 0 : 1; cov+=mask2[i]; }
+    frac=cov/(w*h);
+    if(frac>0.06 && frac<0.98){
+      var quadB=scComponentQuad(mask2, w, h);
+      if(quadB){ var orderedB=scOrderCorners(quadB); if(scValidQuad(orderedB, w, h)) return orderedB; }
+    }
+    return null;
+  }
+  function scSolveLin(A, b){
+    // Gaussian elimination with partial pivoting for the 8x8 homography system.
+    var n=8, i, j, k;
+    var M=[];
+    for(i=0; i<n; i++) M.push(A[i].concat([b[i]]));
+    for(i=0; i<n; i++){
+      var piv=i;
+      for(j=i+1; j<n; j++) if(Math.abs(M[j][i])>Math.abs(M[piv][i])) piv=j;
+      if(Math.abs(M[piv][i])<1e-10) return null;
+      if(piv!==i){ var tmp=M[i]; M[i]=M[piv]; M[piv]=tmp; }
+      for(j=i+1; j<n; j++){
+        var f=M[j][i]/M[i][i];
+        for(k=i; k<=n; k++) M[j][k]-=f*M[i][k];
+      }
+    }
+    var xs=new Array(n);
+    for(i=n-1; i>=0; i--){
+      var s=M[i][n];
+      for(j=i+1; j<n; j++) s-=M[i][j]*xs[j];
+      xs[i]=s/M[i][i];
+    }
+    return xs;
+  }
+  function scHomographyDstToSrc(dst, src){
+    var A=[], b=[];
+    for(var i=0; i<4; i++){
+      var x=dst[i].x, y=dst[i].y, X=src[i].x, Y=src[i].y;
+      A.push([x, y, 1, 0, 0, 0, -x*X, -y*X]); b.push(X);
+      A.push([0, 0, 0, x, y, 1, -x*Y, -y*Y]); b.push(Y);
+    }
+    return scSolveLin(A, b);
+  }
+  function scSnapAspect(a){
+    // Snap near-miss aspects to the real document ratios: ID/insurance card
+    // 1.586, US Letter 1.294 / 0.773, A4 1.414 / 0.707, card portrait 0.630.
+    var targets=[1.586, 1.4142, 1.294, 0.7727, 0.7071, 0.6302];
+    for(var i=0; i<targets.length; i++){
+      if(Math.abs(a-targets[i])/targets[i]<0.045) return targets[i];
+    }
+    return a;
+  }
+  function scWarp(srcCanvas, quad, aspect){
+    var qw=(scDist(quad[0],quad[1])+scDist(quad[3],quad[2]))/2;
+    var qh=(scDist(quad[0],quad[3])+scDist(quad[1],quad[2]))/2;
+    var scale=Math.min(1, 1600/Math.max(qw, qh));
+    var W=Math.max(80, Math.round(qw*scale));
+    var H=Math.max(80, Math.round(W/aspect));
+    if(H>1600){ H=1600; W=Math.max(80, Math.round(H*aspect)); }
+    var dst=[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
+    var Hm=scHomographyDstToSrc(dst, quad);
+    if(!Hm) return null;
+    var sw=srcCanvas.width, sh=srcCanvas.height;
+    var sdata=srcCanvas.getContext("2d").getImageData(0,0,sw,sh).data;
+    var out=scCanvas(W, H), octx=out.getContext("2d");
+    var oimg=octx.createImageData(W, H), od=oimg.data;
+    var a=Hm[0], b=Hm[1], c=Hm[2], d=Hm[3], e=Hm[4], f=Hm[5], g=Hm[6], hh=Hm[7];
+    for(var y=0; y<H; y++){
+      for(var x=0; x<W; x++){
+        var den=g*x+hh*y+1;
+        var sx=(a*x+b*y+c)/den, sy=(d*x+e*y+f)/den;
+        var o=(y*W+x)*4;
+        if(!(sx>=0 && sy>=0 && sx<sw-1 && sy<sh-1)){ od[o]=255; od[o+1]=255; od[o+2]=255; od[o+3]=255; continue; }
+        var x0=sx|0, y0=sy|0, fx=sx-x0, fy=sy-y0;
+        var i00=(y0*sw+x0)*4, i10=i00+4, i01=i00+sw*4, i11=i01+4;
+        var w00=(1-fx)*(1-fy), w10=fx*(1-fy), w01=(1-fx)*fy, w11=fx*fy;
+        od[o]  =sdata[i00]*w00+sdata[i10]*w10+sdata[i01]*w01+sdata[i11]*w11;
+        od[o+1]=sdata[i00+1]*w00+sdata[i10+1]*w10+sdata[i01+1]*w01+sdata[i11+1]*w11;
+        od[o+2]=sdata[i00+2]*w00+sdata[i10+2]*w10+sdata[i01+2]*w01+sdata[i11+2]*w11;
+        od[o+3]=255;
+      }
+    }
+    octx.putImageData(oimg, 0, 0);
+    return out;
+  }
+  function scEncode(canvas){
+    // JPEG under the wallet's 900,000-character photo cap: step quality
+    // down first, then dimensions, until it fits. Null if it never fits.
+    var q=0.85, c=canvas, url=c.toDataURL("image/jpeg", q), guard=0;
+    while(url.length>880000 && guard<6){
+      guard++;
+      if(q>0.62){ q=Math.round((q-0.1)*100)/100; }
+      else {
+        var nc=scCanvas(Math.max(80, Math.round(c.width*0.85)), Math.max(80, Math.round(c.height*0.85)));
+        nc.getContext("2d").drawImage(c, 0, 0, nc.width, nc.height);
+        c=nc; q=0.8;
+      }
+      url=c.toDataURL("image/jpeg", q);
+    }
+    return url.length<=900000 ? url : null;
+  }
+  function scSmartCapture(loaded){
+    // Full pipeline on a decoded photo. Resolves to the straightened photo
+    // as a data URL, or null when anything at all is off — never rejects.
+    return new Promise(function(resolve){
+      try{
+        var iw=loaded.w, ih=loaded.h;
+        if(!iw || !ih){ resolve(null); return; }
+        var wscale=Math.min(1, 1000/Math.max(iw, ih));
+        var ww=Math.max(40, Math.round(iw*wscale)), wh=Math.max(40, Math.round(ih*wscale));
+        var wc=scCanvas(ww, wh);
+        wc.getContext("2d").drawImage(loaded.src, 0, 0, ww, wh);
+        var quad=scDetectQuad(scGray(wc), ww, wh);
+        if(!quad){ resolve(null); return; }
+        var inv=1/wscale;
+        var oq=[];
+        for(var i=0; i<4; i++) oq.push({x:quad[i].x*inv, y:quad[i].y*inv});
+        var qw=(scDist(oq[0],oq[1])+scDist(oq[3],oq[2]))/2;
+        var qh=(scDist(oq[0],oq[3])+scDist(oq[1],oq[2]))/2;
+        if(qw<80 || qh<80){ resolve(null); return; }
+        var aspect=scSnapAspect(qw/qh);
+        var sscale=Math.min(1, 2400/Math.max(iw, ih));
+        var sc2=scCanvas(Math.max(40, Math.round(iw*sscale)), Math.max(40, Math.round(ih*sscale)));
+        sc2.getContext("2d").drawImage(loaded.src, 0, 0, sc2.width, sc2.height);
+        var sq=[];
+        for(i=0; i<4; i++) sq.push({x:oq[i].x*sscale, y:oq[i].y*sscale});
+        var warped=scWarp(sc2, sq, aspect);
+        if(!warped){ resolve(null); return; }
+        resolve(scEncode(warped));
+      }catch(e){ resolve(null); }
+    });
+  }
+  function scLegacyThumb(loaded){
+    // The original wallet thumbnail, kept as the fallback: downscale to a
+    // wallet-sized copy (max 900px wide, JPEG 0.82) so the photo can stay on
+    // the card and in the downloaded wallet file without ballooning its size.
+    try{
+      var maxW=900, scale=Math.min(1, maxW/(loaded.w||maxW));
+      var c=scCanvas(Math.round((loaded.w||maxW)*scale), Math.round((loaded.h||600)*scale));
+      c.getContext("2d").drawImage(loaded.src, 0, 0, c.width, c.height);
+      currentPhoto=c.toDataURL("image/jpeg", 0.82);
+      showCurrentPhoto();
     }catch(e){}
+    try{ loaded.close(); }catch(e2){}
+  }
+  function capturePhotoThumb(file){
+    // Smart capture first: straighten + square the document photo. If the
+    // decode or the detection fails for any reason, fall back silently to
+    // the plain thumbnail — the photo is never lost or blocked.
+    try{ setScanStatus("Straightening your photo…", "busy"); }catch(e0){}
+    scLoadImage(file).then(function(loaded){
+      scSmartCapture(loaded).then(function(durl){
+        if(durl){
+          currentPhoto=durl;
+          showCurrentPhoto();
+          try{ loaded.close(); }catch(e){}
+        } else {
+          scLegacyThumb(loaded);
+        }
+      }, function(){ scLegacyThumb(loaded); });
+    }, function(){
+      // Decode failed for smart capture — retry once down the plain Image
+      // path (the original behaviour), and stay silent if that fails too.
+      try{
+        var url=URL.createObjectURL(file);
+        var img=new Image();
+        img.onload=function(){
+          scLegacyThumb({src:img, w:img.naturalWidth||0, h:img.naturalHeight||0, close:function(){ try{ URL.revokeObjectURL(url); }catch(e){} }});
+        };
+        img.onerror=function(){ try{ URL.revokeObjectURL(url); }catch(e){} };
+        img.src=url;
+      }catch(e){}
+    });
   }
   function handlePdfFile(file){
     // A picked PDF is filed as a document: stored in the card's photo field
