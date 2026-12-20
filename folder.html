@@ -220,6 +220,14 @@
   .mail-link{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:12px;padding:10px 8px;font-weight:700;font-size:.92rem;text-decoration:none;min-height:48px;text-align:center}
   .mail-link:hover{border-color:var(--gold)}
   .storage-note{margin-top:16px;background:var(--amber-bg);color:var(--amber);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600}
+  /* Safari note (Dec 20, 2026): shown only on iOS when speech recognition
+     is unavailable (in-app browsers / iPhone Chrome give pages no mic).
+     Starts hidden; the script at the end of the page unhides it. */
+  .safari-note{margin:16px auto 0;max-width:680px;background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold);border-radius:12px;padding:12px 14px;font-weight:600}
+  .safari-note[hidden]{display:none}
+  .safari-note p{margin:0 0 8px}
+  .safari-note-copy{background:var(--surface);border:1px solid var(--gold);color:var(--gold-ink);border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}
+  .safari-note-msg{margin-left:8px;font-weight:700;font-size:.88rem}
   .press-wrap{margin:18px auto 2px;max-width:560px;text-align:center}
   .press-btn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:74px;border:none;border-radius:999px;background:var(--gold);color:#231a04;font-size:1.4rem;font-weight:800;letter-spacing:.03em;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.35);padding:14px 22px;font-family:inherit}
   .press-btn:active{transform:scale(.99)}
@@ -350,6 +358,11 @@
   <div id="viewHome" class="view hidden">
   <div id="storageNotice" class="storage-note hidden" role="alert"></div>
   <div id="comingUp" class="coming-up hidden" aria-label="Coming up"></div>
+  <div class="safari-note" id="safariNote" hidden>
+    <p>📱 On an iPhone? To talk with Tim, open this page in the <strong>Safari</strong> app &mdash; Apple only lets Safari use the microphone. Tap the share or &#8943; icon and choose &ldquo;Open in Safari.&rdquo;</p>
+    <button type="button" class="safari-note-copy" id="safariNoteCopy">Copy the address</button>
+    <span class="safari-note-msg" id="safariNoteMsg" aria-live="polite"></span>
+  </div>
 
   <div class="toolbar">
     <div class="search">
@@ -3073,6 +3086,53 @@
     else { shareNote.textContent="Link: "+data.url; }
   }); }
 })();
+</script>
+<script>
+  /* Safari note (Dec 20, 2026): on iPhone/iPad, in-app browsers (Muse,
+     Facebook, etc.) and iPhone Chrome give web pages no microphone and
+     no speech recognition, so the guide's talk features cannot work and
+     customers can't tell why. When exactly that situation is detected —
+     iOS AND no speech recognition — unhide the note at the top of the
+     wallet home view pointing them to Safari. Safari on iOS, Android and
+     desktop all have recognition (or aren't iOS), so they never see it. */
+  (function(){
+    var note=document.getElementById("safariNote");
+    if(!note) return;
+    var ua=navigator.userAgent||"";
+    var isIOS=/iPhone|iPad|iPod/i.test(ua)||
+      (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    var hasSR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+    if(!isIOS||hasSR) return;
+    note.hidden=false;
+    var btn=document.getElementById("safariNoteCopy");
+    var msg=document.getElementById("safariNoteMsg");
+    if(!btn) return;
+    btn.addEventListener("click",function(){
+      function done(){
+        if(msg) msg.textContent="Copied \u2014 paste it in Safari";
+        setTimeout(function(){ if(msg) msg.textContent=""; },3000);
+      }
+      function fallback(){
+        try{
+          var ta=document.createElement("textarea");
+          ta.value=window.location.href;
+          ta.setAttribute("readonly","");
+          ta.style.position="absolute";
+          ta.style.left="-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          done();
+        }catch(e){
+          if(msg) msg.textContent="Copy this page's address from the address bar";
+        }
+      }
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(window.location.href).then(done,fallback);
+      }else{ fallback(); }
+    });
+  })();
 </script>
 </body>
 </html>
