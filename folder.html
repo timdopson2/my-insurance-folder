@@ -236,6 +236,9 @@
   .tile .tile-name{display:block;font-size:1.65rem;font-weight:800;line-height:1.15}
   .tile .tile-count{display:block;font-size:1.02rem;font-weight:600;color:#44506b;margin-top:4px}
   .tile .tile-chev{margin-left:auto;font-size:2rem;color:#5b6b82;flex:0 0 auto}
+  .tile.more-tile{min-height:118px}
+  .tile.more-tile .tile-glyph{font-size:56px}
+  .tile.more-tile .tile-name{font-size:1.35rem}
   @media(max-width:420px){ .tile{gap:14px;padding:18px} .tile .tile-glyph{font-size:72px} .tile .tile-name{font-size:1.4rem} }
   .detect-note{background:var(--green-bg);color:var(--green);border-radius:10px;padding:10px 12px;font-weight:700;font-size:.95rem;margin:0 0 16px}
   .backbtn.mainbtn{background:var(--gold);border-color:var(--gold);color:#231a02;font-size:1.05rem;padding:12px 22px;min-height:56px}
@@ -354,6 +357,14 @@
       <p>Tap a folder to open it</p>
     </div>
     <div class="tiles" id="catTiles" aria-label="Your folders"></div>
+    <div class="tiles" style="margin-top:14px">
+      <button class="tile more-tile" id="moreFoldersBtn" type="button" style="background:#eef1f6" aria-label="More folders: Umbrella and Flood">
+        <span class="tile-glyph" aria-hidden="true">📂</span>
+        <span><span class="tile-name">More folders</span>
+        <span class="tile-count">Umbrella · Flood</span></span>
+        <span class="tile-chev" aria-hidden="true">›</span>
+      </button>
+    </div>
   </div>
 
   <div id="resultsSection" class="hidden">
@@ -524,6 +535,12 @@
       <p class="fine">Questions about a policy in your folder, a bill, or a claim? Call or email the office — or open any insurance card in your folder and tap “Report a claim,” “Pay my bill,” or “Ask my agent.” This folder stays yours: your cards live on this phone, and they stay here even if you ever change agents.</p>
     </section>
   </div>
+
+  <div id="viewMore" class="view hidden">
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
+    <div class="section-head" style="margin-top:12px"><h2>📂 More folders</h2><p>The folders you don't open every day</p></div>
+    <div class="tiles" id="moreTiles" aria-label="More folders"></div>
+  </div>
 </div>
 
 <!-- Add / Edit dialog -->
@@ -588,6 +605,19 @@
           <option value="Other">Other</option>
         </select>
       </label>
+      <div class="span2 hidden" id="otherNames">
+        <p class="sub" style="margin:0"><b>What is this document?</b> Tap its name — or just type it in the company box below.</p>
+        <div class="chips">
+          <button type="button" class="chip" data-docname="Green Card">Green Card</button>
+          <button type="button" class="chip" data-docname="Passport">Passport</button>
+          <button type="button" class="chip" data-docname="Birth Certificate">Birth Certificate</button>
+          <button type="button" class="chip" data-docname="Social Security Card">Social Security Card</button>
+          <button type="button" class="chip" data-docname="Will">Will</button>
+          <button type="button" class="chip" data-docname="Deed">Deed</button>
+          <button type="button" class="chip" data-docname="Vehicle Title">Vehicle Title</button>
+          <button type="button" class="chip" data-docname="Voter registration">Voter registration</button>
+        </div>
+      </div>
       <label>Company / servicing company *
         <input id="fCarrier" type="text" placeholder="e.g. Progressive, Delta Dental, CVS Caremark, Planet Fitness…" autocomplete="off" required>
         <span class="web-hint" id="carrierHint"></span>
@@ -713,6 +743,25 @@
   </div>
 </dialog>
 
+<!-- Copy a document to a notary — two-step panel -->
+<dialog id="notaryDlg" aria-labelledby="notaryTitle">
+  <div class="sheet">
+    <h2 id="notaryTitle">🖋️ Copy this document to a notary</h2>
+    <p class="sub"><b>Never leave your door for a notary.</b></p>
+    <p class="sub">Two steps: first send yourself a copy of this document, then open the notary box and upload that copy there.</p>
+    <div style="display:grid;gap:10px">
+      <button class="btn btn-gold" id="notarySendBtn" type="button" style="min-height:60px;font-size:1.1rem">📤 1 — Send a copy of this document</button>
+      <p class="sub" style="margin:0">Save the copy to your files, or email it to yourself — the notary box takes it from your files, your email, or your hard drive.</p>
+      <a class="btn btn-navy" href="https://www.notarize.com/solutions/individuals" target="_blank" rel="noopener" style="min-height:60px;font-size:1.1rem;display:flex;align-items:center;justify-content:center;text-decoration:none">🖋️ 2 — Open the notary box</a>
+    </div>
+    <p class="sub">The notary will ask for your photo ID — it’s already here in your Folder. The notary charges their own fee, about $25 a seal.</p>
+    <p class="sub hidden" id="notaryMarriageNote">A notary can’t certify a copy of a marriage license — official copies come from the county clerk who issued it. The online notary is for documents you sign, like affidavits and permissions.</p>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="button" id="notaryCancel">Done</button>
+    </div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status"></div>
 <button class="spk-btn" id="spkBtn" type="button" aria-label="Guide voice on or off">🔊</button>
 
@@ -755,7 +804,7 @@
     Life:"Life: save the policy number, beneficiary note in Notes, and the company's claims phone. The card links to the life company's site.",
     Gym:"Gym: snap the membership card or app screenshot. Save the member / account number — the card links to the gym's site to manage billing and freezes.",
     Business:"Business: save the policy number and certificate details in Notes. The card links to the carrier for certificates and claims.",
-    Renters:"Renters: save the policy number and property address.", Umbrella:"Umbrella: save the policy number and what it sits over in Notes.", Flood:"Flood: save the policy number and property address.", Pet:"Pet: save the policy / account number and pet name in “Who / what it covers.”", Tickets:"Tickets: photograph the whole ticket — barcode or QR code in the picture, straight-on and in good light, so the gate can scan it right off your phone. Save the event, date, and section / row / seat in “Who / what it covers.”", Other:"Save the account number and the servicing company's name — the card links to that company."
+    Renters:"Renters: save the policy number and property address.", Umbrella:"Umbrella: save the policy number and what it sits over in Notes.", Flood:"Flood: save the policy number and property address.", Pet:"Pet: save the policy / account number and pet name in “Who / what it covers.”", Tickets:"Tickets: photograph the whole ticket — barcode or QR code in the picture, straight-on and in good light, so the gate can scan it right off your phone. Save the event, date, and section / row / seat in “Who / what it covers.”", Other:"Other: for documents that don't fit a folder — a green card, passport, birth certificate, will, deed. Give it its real name and it files here."
   };
   var TYPE_PHOTO = {
     Auto:"📸 Auto card photo slot — insurance card (and registration if you have it)",
@@ -1043,7 +1092,7 @@
   // own page. Home is one page; a category, a card, renewals, help and backup
   // each open on their own page with a Back button — no more one long page
   // where everything runs together.
-  var VIEWS=["viewIntro","viewHome","viewCategory","viewCard","viewRenew","viewHelp","viewBackup","viewAgent"];
+  var VIEWS=["viewIntro","viewHome","viewCategory","viewCard","viewRenew","viewHelp","viewBackup","viewAgent","viewMore"];
   var navStack=[];
   function currentViewId(){
     for(var i=0;i<VIEWS.length;i++){ var el=$(VIEWS[i]); if(el && !el.classList.contains("hidden")) return VIEWS[i]; }
@@ -1084,6 +1133,7 @@
     if(id==="viewRenew") return "These are your cards coming up for renewal, soonest first. Tap one to open it.";
     if(id==="viewHelp") return "This page shows how the wallet works, step by step.";
     if(id==="viewBackup") return "This page backs up your wallet and moves it to another phone.";
+    if(id==="viewMore") return "More folders. Umbrella and Flood insurance live here.";
     return "Welcome to your folder. Tap a picture to open that folder, or tap Add to put a new card in.";
   }
   function speakLine(text){
@@ -1236,7 +1286,7 @@
       '<div class="card-actions">'+
       '<a class="btn btn-navy btn-sm" href="'+esc(siteHref)+'" target="_blank" rel="noopener">'+siteLabel+'</a>'+
       '<button class="btn btn-outline btn-sm" type="button" data-act="send">📤 Send this document</button>'+
-      '<a class="btn btn-outline btn-sm" href="https://www.notarize.com/solutions/individuals" target="_blank" rel="noopener">🖋️ Get this notarized online</a>'+
+      '<button class="btn btn-outline btn-sm" type="button" data-act="notary">🖋️ Copy this document to a notary</button>'+
       (isReg? '<a class="btn btn-outline btn-sm" href="https://www.pa.gov/services/penndot/renew-a-vehicle-registration.html" target="_blank" rel="noopener">Renew at PennDOT ↗</a>':"")+
       (p.phone? '<a class="btn btn-outline btn-sm" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">Call</a>':"")+
       '<button class="btn btn-outline btn-sm" data-act="edit">Edit</button>'+
@@ -1343,6 +1393,20 @@
     textShare();
   }
 
+  // ---- Copy a document to a notary (Dec 19, 2026): step 1 sends the user a
+  // copy of the document (the same file share as Send), step 2 opens the
+  // notary box (Notarize) where they upload that copy.
+  var notaryCard=null;
+  function openNotaryPanel(p){
+    notaryCard=p;
+    var note=$("notaryMarriageNote");
+    if(note) note.classList.toggle("hidden", p.type!=="Marriage");
+    var d=$("notaryDlg");
+    if(d && !d.open) d.showModal();
+  }
+  $("notarySendBtn").addEventListener("click", function(){ if(notaryCard) sendDocument(notaryCard); });
+  $("notaryCancel").addEventListener("click", function(){ var d=$("notaryDlg"); if(d && d.open) d.close(); });
+
   function openCardPage(id){
     var p=null;
     for(var i=0;i<policies.length;i++){ if(policies[i].id===id){ p=policies[i]; break; } }
@@ -1352,6 +1416,8 @@
     host.querySelector('[data-act="edit"]').addEventListener("click", function(){ openForm(p); });
     var sendBtn=host.querySelector('[data-act="send"]');
     if(sendBtn) sendBtn.addEventListener("click", function(){ sendDocument(p); });
+    var notaryBtn=host.querySelector('[data-act="notary"]');
+    if(notaryBtn) notaryBtn.addEventListener("click", function(){ openNotaryPanel(p); });
     var pdfBtn=host.querySelector('[data-act="pdf"]');
     if(pdfBtn) pdfBtn.addEventListener("click", function(){ openPdf(p); });
     var claimBtn=host.querySelector('[data-svc="claim"]');
@@ -1387,6 +1453,24 @@
   $("catAddBtn").addEventListener("click", function(){ if(catType) openForm(null, catType); });
   $("enterWalletBtn").addEventListener("click", function(){ goHome(); });
   $("agentBtn").addEventListener("click", function(){ goView("viewAgent"); });
+  $("moreFoldersBtn").addEventListener("click", function(){ goView("viewMore"); });
+
+  // One big folder tile — home page 1 and the More folders page share it.
+  // Umbrella and Flood live on the More folders page (Dec 19, 2026).
+  function buildTile(t){
+    var n=0;
+    policies.forEach(function(pp){ if(pp.type===t.id) n++; });
+    var b=document.createElement("button");
+    b.type="button"; b.className="tile";
+    b.style.background=tileTintFor(t.id);
+    b.setAttribute("aria-label", shortLabel(t.id)+" folder, "+(n ? (n+(n===1?" card":" cards")) : "empty"));
+    b.innerHTML='<span class="tile-glyph" aria-hidden="true">'+tileIconFor(t.id)+'</span>'+
+      '<span><span class="tile-name">'+esc(shortLabel(t.id))+'</span>'+
+      '<span class="tile-count">'+(n ? (n+(n===1?" card inside":" cards inside")) : "Empty — tap to add")+'</span></span>'+
+      '<span class="tile-chev" aria-hidden="true">›</span>';
+    b.addEventListener("click", function(){ openCategory(t.id); });
+    return b;
+  }
 
   function render(){
     // Every change funnels through render(), so persisting here saves every
@@ -1427,25 +1511,23 @@
 
     // Big folder tiles on the home screen (Dec 19, 2026): one big tile per
     // category, picture + name + how many cards are inside; tap opens that
-    // category's own page. While a search is typed in, the flat results
-    // list takes over the home screen instead.
+    // category's own page. Umbrella and Flood live on the More folders page
+    // (home page 2), rendered into #moreTiles by the same buildTile().
+    // While a search is typed in, the flat results list takes over instead.
     var tilesEl=$("catTiles");
     if(tilesEl){
       tilesEl.innerHTML="";
       TYPES.forEach(function(t){
-        if(t.id==="All") return;
-        var n=0;
-        policies.forEach(function(pp){ if(pp.type===t.id) n++; });
-        var b=document.createElement("button");
-        b.type="button"; b.className="tile";
-        b.style.background=tileTintFor(t.id);
-        b.setAttribute("aria-label", shortLabel(t.id)+" folder, "+(n ? (n+(n===1?" card":" cards")) : "empty"));
-        b.innerHTML='<span class="tile-glyph" aria-hidden="true">'+tileIconFor(t.id)+'</span>'+
-          '<span><span class="tile-name">'+esc(shortLabel(t.id))+'</span>'+
-          '<span class="tile-count">'+(n ? (n+(n===1?" card inside":" cards inside")) : "Empty — tap to add")+'</span></span>'+
-          '<span class="tile-chev" aria-hidden="true">›</span>';
-        (function(type){ b.addEventListener("click", function(){ openCategory(type); }); })(t.id);
-        tilesEl.appendChild(b);
+        if(t.id==="All" || t.id==="Umbrella" || t.id==="Flood") return;
+        tilesEl.appendChild(buildTile(t));
+      });
+    }
+    var moreTilesEl=$("moreTiles");
+    if(moreTilesEl){
+      moreTilesEl.innerHTML="";
+      TYPES.forEach(function(t){
+        if(t.id!=="Umbrella" && t.id!=="Flood") return;
+        moreTilesEl.appendChild(buildTile(t));
       });
     }
     var searching=q.length>0;
@@ -1523,8 +1605,17 @@
     var t=$("fType").value;
     var el=$("typeHint"); if(el) el.textContent=TYPE_HINTS[t]||"";
     var st=$("scanTitle"); if(st) st.textContent=TYPE_PHOTO[t]||TYPE_PHOTO.Other;
+    var on=$("otherNames"); if(on) on.classList.toggle("hidden", t!=="Other");
   }
   $("fType").addEventListener("change", refreshTypeHint);
+  // "Other" naming prompt (Dec 19, 2026): tapping a name chip fills the
+  // company/name field with the document's real name; typing still works.
+  Array.prototype.forEach.call(document.querySelectorAll("[data-docname]"), function(ch){
+    ch.addEventListener("click", function(){
+      $("fCarrier").value=ch.getAttribute("data-docname");
+      refreshCarrierHint(false);
+    });
+  });
   function openForm(p, presetType){
     form.reset();
     resetScanUI();
