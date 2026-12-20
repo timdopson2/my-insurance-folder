@@ -1117,10 +1117,12 @@
 
   // ---- Guide voice (Dec 19, 2026): the speaker button is on every view.
   // When a view opens, the guide greets you and says what the screen is for
-  // (1–2 short sentences), spoken with speechSynthesis — the same channel
-  // the Ask-the-guide chat speaks with. Browsers won't play sound before
-  // the first tap, so narration arms on the first tap anywhere; from then
-  // on every view change speaks. The on/off choice is kept on this device.
+  // (1–2 short sentences). The greetings are pre-recorded clips in the guide
+  // voice (Sarah) under audio/ — soft and human, not the phone's robot
+  // voice; speechSynthesis is only a fallback if a clip can't play.
+  // Browsers won't play sound before the first tap, so narration arms on
+  // the first tap anywhere; from then on every view change speaks. The
+  // on/off choice is kept on this device.
   var NARRATE_KEY="my-insurance-folder:narrate";
   var narrOn=true;
   try{ narrOn = window.localStorage.getItem(NARRATE_KEY)!=="off"; }catch(e){}
@@ -1145,9 +1147,40 @@
       speechSynthesis.speak(u);
     }catch(e){}
   }
+  // Pre-recorded greeting clips (Sarah, the guide voice) — one per view,
+  // one per category. Relative paths: the audio/ folder sits beside this
+  // page. Any clip problem falls back to speakLine() — never silence.
+  var helloAudio=null;
+  function viewClip(id){
+    if(id==="viewIntro") return "audio/hello-intro.mp3";
+    if(id==="viewCategory") return "audio/hello-cat-"+String(catType||"Other").toLowerCase()+".mp3";
+    if(id==="viewCard") return "audio/hello-card.mp3";
+    if(id==="viewAgent") return "audio/hello-agent.mp3";
+    if(id==="viewRenew") return "audio/hello-renew.mp3";
+    if(id==="viewHelp") return "audio/hello-help.mp3";
+    if(id==="viewBackup") return "audio/hello-backup.mp3";
+    if(id==="viewMore") return "audio/hello-more.mp3";
+    return "audio/hello-home.mp3";
+  }
+  function stopHello(){
+    try{ if(helloAudio){ helloAudio.pause(); helloAudio.currentTime=0; } }catch(e){}
+  }
+  function playViewVoice(id){
+    var fell=false;
+    function fallback(){ if(fell) return; fell=true; speakLine(viewLine(id)); }
+    try{
+      stopHello();
+      try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+      if(!helloAudio) helloAudio=new Audio();
+      helloAudio.onerror=fallback;
+      helloAudio.src=viewClip(id);
+      var p=helloAudio.play();
+      if(p&&p.catch) p.catch(fallback);
+    }catch(e){ fallback(); }
+  }
   function narrateView(id){
     if(!narrOn || !narrArmed) return;
-    speakLine(viewLine(id));
+    playViewVoice(id);
   }
   function updateSpkBtn(){
     var b=$("spkBtn"); if(!b) return;
@@ -1169,10 +1202,11 @@
         narrOn=false;
         try{ window.localStorage.setItem(NARRATE_KEY,"off"); }catch(e){}
         try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+        stopHello();
       } else {
         narrOn=true;
         try{ window.localStorage.setItem(NARRATE_KEY,"on"); }catch(e){}
-        speakLine(viewLine(currentViewId()));
+        playViewVoice(currentViewId());
       }
       updateSpkBtn();
     });
@@ -2564,7 +2598,28 @@
   function el(id){return document.getElementById(id);}
   var dlg=el("brainDlg"), msgs=el("brainMsgs"), input=el("brainInput"), note=el("brainNote"), micBtn=el("brainMicBtn");
   function bubble(text,me){ var d=document.createElement("div"); d.textContent=text; d.style.cssText="max-width:88%;padding:9px 11px;border-radius:12px;line-height:1.35;"+(me?"align-self:flex-end;background:#e8eefc;":"align-self:flex-start;background:#f4f1e6;"); msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight; }
-  function speak(text){ try{ if(!("speechSynthesis" in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; speechSynthesis.speak(u); }catch(e){} }
+  function speakFallback(text){ try{ if(!("speechSynthesis" in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; speechSynthesis.speak(u); }catch(e){} }
+  // Chat replies are spoken in Timothy's own cloned voice: the brain's
+  // /speak endpoint returns the reply as MP3 (ElevenLabs). Any failure —
+  // brain unreachable, quota, no audio — falls back to the phone's voice.
+  // The narration on/off choice governs chat speech too.
+  var guideAudio=null;
+  function stopGuideAudio(){ try{ if(guideAudio){ guideAudio.pause(); guideAudio.removeAttribute("src"); guideAudio=null; } }catch(e){} }
+  function narrateOff(){ try{ return window.localStorage.getItem("my-insurance-folder:narrate")==="off"; }catch(e){ return false; } }
+  function speak(text){
+    if(narrateOff()){ stopGuideAudio(); return; }
+    try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+    stopGuideAudio();
+    fetch(BASE+"/speak",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text})}).then(function(r){ if(!r.ok)throw new Error("bad"); return r.json(); }).then(function(data){
+      if(!data||!data.audio_base64) throw new Error("noaudio");
+      var bin=atob(data.audio_base64), bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      var url=URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}));
+      guideAudio=new Audio(url);
+      guideAudio.onended=function(){ try{URL.revokeObjectURL(url);}catch(e){} };
+      var p=guideAudio.play(); if(p&&p.catch)p.catch(function(){ speakFallback(text); });
+    }).catch(function(){ speakFallback(text); });
+  }
   function send(q){ q=(q||"").trim(); if(!q)return; bubble(q,true); input.value=""; note.textContent="The guide is thinking\u2026";
     var ctl=("AbortController" in window)?new AbortController():null; var to=null;
     if(ctl){ to=setTimeout(function(){try{ctl.abort();}catch(e){}},45000); }
@@ -2575,7 +2630,7 @@
     }).catch(function(){ note.textContent=""; bubble("The guide can\u2019t be reached right now. Please call the office at (267) 418-8036 and we\u2019ll help you directly.",false); });
   }
   el("brainOpenBtn").addEventListener("click",function(){ if(typeof dlg.showModal==="function")dlg.showModal(); else dlg.setAttribute("open",""); if(!msgs.hasChildNodes()){ bubble("Hi! I\u2019m the Insurance Universe guide. Ask me anything about insurance, or about keeping your cards in this folder.",false); } setTimeout(function(){try{input.focus();}catch(e){}},60); });
-  el("brainClose").addEventListener("click",function(){ try{speechSynthesis.cancel();}catch(e){} if(typeof dlg.close==="function")dlg.close(); else dlg.removeAttribute("open"); });
+  el("brainClose").addEventListener("click",function(){ try{speechSynthesis.cancel();}catch(e){} stopGuideAudio(); if(typeof dlg.close==="function")dlg.close(); else dlg.removeAttribute("open"); });
   el("brainSendBtn").addEventListener("click",function(){ send(input.value); });
   input.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); send(input.value); } });
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
