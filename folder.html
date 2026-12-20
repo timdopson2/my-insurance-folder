@@ -773,6 +773,19 @@
   </div>
 </dialog>
 
+<!-- Extra vehicles found in an imported PDF (PDF reading, Dec 19, 2026) -->
+<dialog id="pdfVehDlg" aria-labelledby="pdfVehTitle">
+  <div class="sheet">
+    <h2 id="pdfVehTitle">🚗 More vehicles on this document</h2>
+    <p class="sub" id="pdfVehText"></p>
+    <ul id="pdfVehList" style="margin:0 0 14px;padding-left:22px;line-height:1.5"></ul>
+    <div class="form-actions">
+      <button class="btn btn-outline" type="button" id="pdfVehNo">Not now</button>
+      <button class="btn btn-gold" type="button" id="pdfVehYes">Yes, add them</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Copy a document to a notary — two-step panel -->
 <dialog id="notaryDlg" aria-labelledby="notaryTitle">
   <div class="sheet">
@@ -864,6 +877,7 @@
   var openIds = {}; // which saved cards are expanded (video-style rows stay open across re-renders)
   var currentPhoto = "";
   var currentOcrText = ""; // text read off the card photo, kept on the card so search can find any word on it // data-URL thumbnail kept on the saved card (saved on this device + wallet file)
+  var pendingPdfVehicles = []; // vehicles detected in an imported PDF's text (PDF reading, Dec 19, 2026); cleared by resetScanUI
 
   // Known companies -> official website. Matched on the name as typed / read off a card.
   var COMPANIES = [
@@ -1860,7 +1874,7 @@
     dlg.addEventListener("close", stopFormRec);
   }
   function resetScanUI(){
-    currentPhoto=""; currentOcrText="";
+    currentPhoto=""; currentOcrText=""; pendingPdfVehicles=[];
     $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src");
     $("scanStatus").classList.add("hidden"); $("scanStatus").textContent=""; $("scanStatus").className="scan-status hidden";
     $("scanFound").textContent=""; $("scanRawWrap").classList.add("hidden"); $("scanRaw").textContent="";
@@ -1977,6 +1991,9 @@
     dlg.close();
     render();
     goHome(); // a save always lands back on the wallet home page
+    // An imported PDF that carried several vehicles: now that the first
+    // card is saved, offer a card for each of the others (PDF reading).
+    if(!id && pendingPdfVehicles.length>1) offerExtraPdfVehicles(data);
   });
 
   // ---- Photo scan: read a card / dec page and fill the form ----
@@ -2558,9 +2575,187 @@
       }catch(e){}
     });
   }
+  // ---- Shared prefill: what a successful read (photo OCR or PDF text)
+  // does to the form. sourceWord is "photo" or "PDF" and only changes the
+  // wording of the two status lines.
+  function applyParsedCard(p, sourceWord){
+    if(p.carrier){ $("fCarrier").value=p.carrier; }
+    if(p.website){ $("fWebsite").value=p.website; }
+    if(p.number){ $("fNumber").value=p.number; }
+    if(p.memberId && $("fMemberId")){ $("fMemberId").value=p.memberId; }
+    if(p.groupNo && $("fGroup")){ $("fGroup").value=p.groupNo; }
+    if(p.plate && $("fPlate")){ $("fPlate").value=p.plate; }
+    if(p.type){ $("fType").value=p.type; refreshTypeHint(); }
+    if(p.start){ $("fStart").value=p.start; }
+    if(p.end){ $("fEnd").value=p.end; }
+    if(p.phone && !$("fPhone").value){ $("fPhone").value=p.phone; }
+    if(p.holder && !$("fHolder").value){ $("fHolder").value=p.holder; }
+    if(p.vin && $("fVin")){ $("fVin").value=p.vin; }
+    refreshCarrierHint(true);
+    var dn=$("detectNote");
+    if(dn){
+      if(p.type){ dn.textContent="✓ This looks like a "+shortLabel(p.type)+" — it will be filed under "+shortLabel(p.type)+". Just check the details and tap Save."; dn.classList.remove("hidden"); }
+      else { dn.classList.add("hidden"); dn.textContent=""; }
+    }
+    if(p.found.length){
+      setScanStatus(sourceWord==="PDF"
+        ? "Done — here's what we pulled out of the PDF. Check it over, fill in anything missing, then Save."
+        : "Done — here's what we pulled off the photo. Check it over, fill in anything missing, then Save.","ok");
+      $("scanFound").innerHTML="<b>Filled in from your "+sourceWord+":</b><br>"+p.found.map(esc).join("<br>");
+    } else {
+      setScanStatus(sourceWord==="PDF"
+        ? "We couldn't make out the details in that PDF — type them in below. The text we did read is underneath."
+        : "We couldn't make out the details on that photo. Try a closer, straight-on shot in good light — or type the details in below. The text we did read is underneath.","warn");
+    }
+  }
+
+  // ================= PDF READING (Dec 19, 2026) =================
+  // A picked PDF used to be stored unread — its text layer was never
+  // looked at, so a downloaded ID-card PDF (Progressive sends one PDF
+  // with several vehicles on it) filled in nothing. Now the text layer
+  // is extracted with PDF.js and run through the same parseCardText the
+  // photo scan uses. Carrier PDFs carry a real text layer, so this
+  // needs no OCR. PDF.js is lazy-loaded from a pinned CDN version ONLY
+  // when a PDF is picked — photo-only users never download it. Any
+  // failure (library won't load, extraction throws, no text layer)
+  // falls back to the old behaviour: the PDF is still stored as the
+  // card's document and nothing is blocked or lost.
+  var PDFJS_VERSION="3.11.174";
+  var PDFJS_LIB_URL="https://cdn.jsdelivr.net/npm/pdfjs-dist@"+PDFJS_VERSION+"/build/pdf.min.js";
+  var PDFJS_WORKER_URL="https://cdn.jsdelivr.net/npm/pdfjs-dist@"+PDFJS_VERSION+"/build/pdf.worker.min.js";
+  var pdfJsPromise=null;
+  function loadPdfJs(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if(pdfJsPromise) return pdfJsPromise;
+    pdfJsPromise=new Promise(function(resolve,reject){
+      var s=document.createElement("script");
+      s.src=PDFJS_LIB_URL;
+      s.onload=function(){
+        if(window.pdfjsLib){ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER_URL; }catch(e){} resolve(window.pdfjsLib); }
+        else { var er=new Error("pdf.js loaded without pdfjsLib"); er.pdfLoadFail=true; reject(er); }
+      };
+      s.onerror=function(){ var er=new Error("pdf.js failed to load"); er.pdfLoadFail=true; reject(er); };
+      document.head.appendChild(s);
+    });
+    // A failed load may be retried on the next pick.
+    pdfJsPromise.catch(function(){ pdfJsPromise=null; });
+    return pdfJsPromise;
+  }
+  function fileToArrayBuffer(file){
+    if(file.arrayBuffer) return file.arrayBuffer();
+    return new Promise(function(resolve,reject){
+      var r=new FileReader();
+      r.onload=function(){ resolve(r.result); };
+      r.onerror=function(){ reject(new Error("could not read file")); };
+      r.readAsArrayBuffer(file);
+    });
+  }
+  // Extract the text layer of every page, joined with page breaks.
+  function extractPdfText(file){
+    return loadPdfJs().then(function(pdfjsLib){
+      return fileToArrayBuffer(file).then(function(buf){
+        return pdfjsLib.getDocument({data:buf}).promise;
+      }).then(function(pdf){
+        var pages=[];
+        var chain=Promise.resolve();
+        function queuePage(pageNo){
+          chain=chain.then(function(){
+            return pdf.getPage(pageNo).then(function(page){ return page.getTextContent(); }).then(function(tc){
+              var line="";
+              tc.items.forEach(function(it){ line+=it.str+(it.hasEOL?"\n":" "); });
+              pages.push(line);
+            });
+          });
+        }
+        for(var i=1;i<=pdf.numPages;i++) queuePage(i);
+        return chain.then(function(){ return pages.join("\n"); });
+      });
+    });
+  }
+  // Vehicles in extracted PDF text: year + make lines paired with the
+  // 17-char VINs near them (ID-card PDFs list several vehicles on one
+  // policy). Returns [{label, vin}] in document order, deduped by VIN.
+  var PDF_VEHICLE_MAKES=["Acura","Alfa Romeo","Audi","BMW","Buick","Cadillac","Chevrolet","Chevy","Chrysler","Dodge","Fiat","Ford","Genesis","GMC","Honda","Hummer","Hyundai","Infiniti","Jeep","Kia","Land Rover","Lexus","Lincoln","Mazda","Mercedes-Benz","Mercury","Mini","Mitsubishi","Nissan","Pontiac","Porsche","Ram","Saturn","Scion","Subaru","Tesla","Toyota","Volkswagen","Volvo"];
+  function pdfVehLabel(year, makeRaw, modelRaw){
+    var make=makeRaw.charAt(0)+makeRaw.slice(1).toLowerCase();
+    var words=String(modelRaw||"").split(/\s+/).filter(function(w){
+      return /^[A-Z0-9][A-Z0-9\-]*$/.test(w) && !/^\d{4}$/.test(w);
+    }).slice(0,3).map(function(w){
+      if(/\d/.test(w) || (w.indexOf("-")>-1 && w.length<=5)) return w; // F-150, CR-V stay as printed
+      return w.charAt(0)+w.slice(1).toLowerCase();
+    });
+    return (year+" "+make+(words.length?(" "+words.join(" ")):"")).trim();
+  }
+  function findPdfVehicles(raw){
+    var up=String(raw||"").toUpperCase();
+    var vins=[], seenVin={}, vm;
+    var vinRe=/\b[A-HJ-NPR-Z0-9]{17}\b/g;
+    while((vm=vinRe.exec(up))!==null){ if(!seenVin[vm[0]]){ seenVin[vm[0]]=1; vins.push({vin:vm[0], idx:vm.index, used:false}); } }
+    if(!vins.length) return [];
+    var makesRe=PDF_VEHICLE_MAKES.map(function(m){ return m.toUpperCase().replace(/-/g,"[\\s\\-]"); }).join("|");
+    var vehRe=new RegExp("\\b((?:19|20)\\d{2})\\s+("+makesRe+")\\b([^\\n]{0,30})","g");
+    var lines=[], lm;
+    while((lm=vehRe.exec(up))!==null){
+      var model=(lm[3]||"").replace(/\b(VIN|POLICY|NUMBER|EFFECTIVE|EXPIRES|INSURED|COVERAGE|LIABILITY|COMPREHENSIVE|COLLISION|PREMIUM)\b.*$/,"").trim();
+      lines.push({idx:lm.index, label:pdfVehLabel(lm[1], lm[2], model)});
+    }
+    var out=[], seenOut={};
+    lines.forEach(function(line, i){
+      var limit=(i+1<lines.length)?lines[i+1].idx:up.length;
+      var pick=null;
+      vins.forEach(function(v){ if(!pick && !v.used && v.idx>line.idx && v.idx<limit) pick=v; });
+      if(!pick) vins.forEach(function(v){ if(!pick && !v.used && v.idx<line.idx) pick=v; });
+      if(pick && !seenOut[pick.vin]){ pick.used=true; seenOut[pick.vin]=1; out.push({label:line.label, vin:pick.vin}); }
+    });
+    vins.forEach(function(v){ if(!v.used && !seenOut[v.vin]){ seenOut[v.vin]=1; out.push({label:"Vehicle ending "+v.vin.slice(-6), vin:v.vin}); } });
+    return out;
+  }
+  // After the first card from a multi-vehicle PDF is saved, offer a card
+  // for each of the other vehicles. They go through the normal save path
+  // (policies + render(), which persists) and share the saved card's
+  // carrier, policy number, dates and the same PDF document.
+  var pendingPdfExtras=null;
+  function offerExtraPdfVehicles(saved){
+    var savedVin=(saved.vin||"").toUpperCase();
+    var extras=pendingPdfVehicles.filter(function(v){ return v.vin!==savedVin; });
+    if(extras.length===pendingPdfVehicles.length && extras.length>1) extras=extras.slice(1); // the saved card's VIN wasn't in the list — it stands in for the first vehicle
+    var total=pendingPdfVehicles.length;
+    pendingPdfVehicles=[];
+    if(!extras.length) return;
+    pendingPdfExtras={base:saved, extras:extras};
+    $("pdfVehText").textContent="This document had "+total+" vehicles on it — add a card for each of the others too? They'll share this policy, its dates, and the same document.";
+    $("pdfVehList").innerHTML=extras.map(function(v){ return "<li>"+esc(v.label)+" — VIN …"+esc(v.vin.slice(-6))+"</li>"; }).join("");
+    var d=$("pdfVehDlg"); if(d && !d.open) d.showModal();
+  }
+  $("pdfVehYes").addEventListener("click", function(){
+    var job=pendingPdfExtras; pendingPdfExtras=null;
+    $("pdfVehDlg").close();
+    if(!job) return;
+    job.extras.forEach(function(v, i){
+      var copy={};
+      for(var k in job.base){ if(Object.prototype.hasOwnProperty.call(job.base,k)) copy[k]=job.base[k]; }
+      copy.id="p"+Date.now().toString(36)+(i+1)+Math.floor(Math.random()*9999);
+      copy.type="Auto";
+      copy.holder=v.label;
+      copy.vin=v.vin;
+      copy.plate=""; // the plate read off the document belongs to the first card's vehicle
+      policies.push(copy);
+    });
+    render();
+    toast(job.extras.length===1 ? "Added 1 more vehicle card" : "Added "+job.extras.length+" more vehicle cards");
+  });
+  $("pdfVehNo").addEventListener("click", function(){ pendingPdfExtras=null; $("pdfVehDlg").close(); });
+  function pdfFileFallback(fname){
+    // The pre-reading behaviour: keep the file, name the card from it.
+    if(!$("fCarrier").value.trim()) $("fCarrier").value=fname.replace(/\.pdf$/i,"");
+    if(!$("fHolder").value.trim()) $("fHolder").value=fname;
+    refreshCarrierHint(false);
+  }
   function handlePdfFile(file){
     // A picked PDF is filed as a document: stored in the card's photo field
-    // as a data URL (the same way photos are stored), named by its file name.
+    // as a data URL (the same way photos are stored) — and now READ first:
+    // its text layer is extracted and run through parseCardText so the
+    // form is prefilled exactly like a successful photo scan.
     var reader=new FileReader();
     reader.onload=function(){
       var durl=String(reader.result||"");
@@ -2570,11 +2765,28 @@
       resetScanUI();
       currentPhoto=durl;
       var fname=file.name||"document.pdf";
-      if(!$("fCarrier").value.trim()) $("fCarrier").value=fname.replace(/\.pdf$/i,"");
-      if(!$("fHolder").value.trim()) $("fHolder").value=fname;
-      refreshCarrierHint(false);
-      setScanStatus("📄 "+fname+" attached — it will be saved with this card. Pick its type above, check the details, then tap Save.","ok");
       $("scanFound").innerHTML="<b>File attached:</b> 📄 "+esc(fname);
+      setScanStatus("📄 "+fname+" attached — reading the text in it…","busy");
+      extractPdfText(file).then(function(text){
+        var clean=String(text||"").replace(/[ \t]+/g," ").trim();
+        if(clean.length<40) throw new Error("no text layer");
+        currentOcrText=clean.slice(0,4000);
+        $("scanRaw").textContent=clean;
+        $("scanRawWrap").classList.remove("hidden");
+        var p=parseCardText(clean);
+        applyParsedCard(p,"PDF");
+        pendingPdfVehicles=findPdfVehicles(clean);
+        if(pendingPdfVehicles.length>1){
+          $("scanFound").innerHTML+="<br>🚗 We found <b>"+pendingPdfVehicles.length+" vehicles</b> in this document — save this card and we'll offer to add the rest.";
+        }
+      }).catch(function(err){
+        pdfFileFallback(fname);
+        if(err && err.pdfLoadFail){
+          setScanStatus("The PDF reader didn't load (it needs a connection the first time). Your PDF is saved as a document — fill in the details below, or reconnect and add it again to have the app read it.","warn");
+        } else {
+          setScanStatus("This PDF looks like a picture, so I couldn't read it. It is saved as a document — for a card the app can read, take a photo of each card instead.","warn");
+        }
+      });
     };
     reader.onerror=function(){ toast("Couldn't read that PDF file"); };
     reader.readAsDataURL(file);
@@ -2605,30 +2817,7 @@
       $("scanRaw").textContent=raw.trim()||"(no text found)";
       $("scanRawWrap").classList.remove("hidden");
       var p=parseCardText(raw);
-      if(p.carrier){ $("fCarrier").value=p.carrier; }
-      if(p.website){ $("fWebsite").value=p.website; }
-      if(p.number){ $("fNumber").value=p.number; }
-      if(p.memberId && $("fMemberId")){ $("fMemberId").value=p.memberId; }
-      if(p.groupNo && $("fGroup")){ $("fGroup").value=p.groupNo; }
-      if(p.plate && $("fPlate")){ $("fPlate").value=p.plate; }
-      if(p.type){ $("fType").value=p.type; refreshTypeHint(); }
-      if(p.start){ $("fStart").value=p.start; }
-      if(p.end){ $("fEnd").value=p.end; }
-      if(p.phone && !$("fPhone").value){ $("fPhone").value=p.phone; }
-      if(p.holder && !$("fHolder").value){ $("fHolder").value=p.holder; }
-      if(p.vin && $("fVin")){ $("fVin").value=p.vin; }
-      refreshCarrierHint(true);
-      var dn=$("detectNote");
-      if(dn){
-        if(p.type){ dn.textContent="✓ This looks like a "+shortLabel(p.type)+" — it will be filed under "+shortLabel(p.type)+". Just check the details and tap Save."; dn.classList.remove("hidden"); }
-        else { dn.classList.add("hidden"); dn.textContent=""; }
-      }
-      if(p.found.length){
-        setScanStatus("Done — here's what we pulled off the photo. Check it over, fill in anything missing, then Save.","ok");
-        $("scanFound").innerHTML="<b>Filled in from your photo:</b><br>"+p.found.map(esc).join("<br>");
-      } else {
-        setScanStatus("We couldn't make out the details on that photo. Try a closer, straight-on shot in good light — or type the details in below. The text we did read is underneath.","warn");
-      }
+      applyParsedCard(p,"photo");
     }).catch(function(){
       setScanStatus("We couldn't read that photo. Try a closer, straight-on shot in good light — or type the details in below.","warn");
     });
