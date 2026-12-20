@@ -572,6 +572,7 @@
           <option value="Auto">Auto insurance</option>
           <option value="Registration">Vehicle registration</option>
           <option value="License">Driver's license</option>
+          <option value="Marriage">Marriage license</option>
           <option value="Home">Home insurance</option>
           <option value="Renters">Renters</option>
           <option value="Life">Life insurance</option>
@@ -723,6 +724,7 @@
     {id:"Auto", icon:"🚗"},
     {id:"Registration", icon:"🪪"},
     {id:"License", icon:"🆔"},
+    {id:"Marriage", icon:"💍"},
     {id:"Home", icon:"🏠"},
     {id:"Renters", icon:"🔑"},
     {id:"Life", icon:"🛡️"},
@@ -737,14 +739,15 @@
     {id:"Tickets", icon:"🎟️"},
     {id:"Other", icon:"📄"}
   ];
-  var TYPE_LABEL = {Auto:"Auto insurance", Registration:"Vehicle registration", License:"Driver's license", Home:"Home insurance", Renters:"Renters insurance", Life:"Life insurance", Health:"Health insurance", Dental:"Dental", Prescription:"Prescriptions (Rx)", Gym:"Gym membership", Business:"Business insurance", Umbrella:"Umbrella insurance", Flood:"Flood insurance", Pet:"Pet insurance", Tickets:"Event tickets", Other:"Card"};
+  var TYPE_LABEL = {Auto:"Auto insurance", Registration:"Vehicle registration", License:"Driver's license", Marriage:"Marriage license", Home:"Home insurance", Renters:"Renters insurance", Life:"Life insurance", Health:"Health insurance", Dental:"Dental", Prescription:"Prescriptions (Rx)", Gym:"Gym membership", Business:"Business insurance", Umbrella:"Umbrella insurance", Flood:"Flood insurance", Pet:"Pet insurance", Tickets:"Event tickets", Other:"Card"};
   function typeLabel(t){ return TYPE_LABEL[t] || (t+" insurance"); }
-  var SHORT_LABEL = {Auto:"Auto", Registration:"Registration", Home:"Home", Renters:"Renters", Life:"Life", Health:"Health", Dental:"Dental", Prescription:"Prescriptions", Gym:"Gym", Business:"Business", Umbrella:"Umbrella", Flood:"Flood", Pet:"Pet", License:"Driver's License", Tickets:"Tickets", Other:"Card"};
+  var SHORT_LABEL = {Auto:"Auto", Registration:"Registration", Home:"Home", Renters:"Renters", Life:"Life", Health:"Health", Dental:"Dental", Prescription:"Prescriptions", Gym:"Gym", Business:"Business", Umbrella:"Umbrella", Flood:"Flood", Pet:"Pet", License:"Driver's License", Marriage:"Marriage License", Tickets:"Tickets", Other:"Card"};
   function shortLabel(t){ return SHORT_LABEL[t] || typeLabel(t); }
   var TYPE_HINTS = {
     Auto:"Auto: add the insurance card photo, policy number, VIN and plate. The card gets a company link plus a “Renew at PennDOT” button for registration.",
     Registration:"Registration: snap the registration card. Save plate, title no. and expiration — renewal itself happens on PennDOT's official site via the button on the card. The wallet never takes your PennDOT login.",
     License:"Driver's license: snap the front of the license — the back as a second photo too if you want it. Save the license number and expiration; the wallet flags it 60 days out, and the card links to PennDOT to renew or order a duplicate.",
+    Marriage:"Marriage license: photograph the whole license — all seals and signatures in the frame. Save both spouses’ names in “Who / what it covers,” the date of marriage as the start date, the license / certificate number, and the county and place issued in Notes. A notary can’t certify a copy of a marriage license — official copies come from the county clerk who issued it. The online notary is for documents you sign, like affidavits and permissions.",
     Home:"Home: snap the declarations (dec) page photo. Save the policy number, property address in “Who / what it covers,” and renewal date — the card links straight to the home company's site for bills, claims and documents.",
     Health:"Health: snap the front of the health card, then add the back's numbers by hand if needed. Save Member ID and Group no. — that's what doctors and hospitals ask for.",
     Dental:"Dental: snap the dental card (front and back if there are two). Save Member ID and Group no. — that's what the dentist's office asks for.",
@@ -758,6 +761,7 @@
     Auto:"📸 Auto card photo slot — insurance card (and registration if you have it)",
     Registration:"📸 Registration photo slot — registration card, front",
     License:"📸 License photo slot — front of the driver's license (back as a second photo if you want it)",
+    Marriage:"📸 Marriage license photo slot — the whole license, all seals and signatures in the frame",
     Home:"📸 Home policy photo slot — declarations (dec) page",
     Health:"📸 Health card photo slot — front of the card (add the back as a second card if it has numbers)",
     Dental:"📸 Dental card photo slot — front of the card (back too if it carries the group no.)",
@@ -771,9 +775,9 @@
   // Big-tile visuals for the home folders (Dec 19, 2026): one big picture per
   // folder — house for Home, apartment building for Renters, car for Auto,
   // weights for Gym, and so on — on a soft tint per folder.
-  var TILE_ICON={Auto:"🚗",Registration:"🚘",License:"🪪",Home:"🏠",Renters:"🏢",Life:"🛡️",Health:"🩺",Dental:"🦷",Prescription:"💊",Gym:"🏋️",Business:"💼",Umbrella:"☂️",Flood:"🌊",Pet:"🐾",Tickets:"🎟️",Other:"📁"};
+  var TILE_ICON={Auto:"🚗",Registration:"🚘",License:"🪪",Marriage:"💍",Home:"🏠",Renters:"🏢",Life:"🛡️",Health:"🩺",Dental:"🦷",Prescription:"💊",Gym:"🏋️",Business:"💼",Umbrella:"☂️",Flood:"🌊",Pet:"🐾",Tickets:"🎟️",Other:"📁"};
   function tileIconFor(t){ return TILE_ICON[t] || "📁"; }
-  var TILE_TINT={Auto:"#dbe7fd",Registration:"#e2e8f2",License:"#f6ecd2",Home:"#fdeed3",Renters:"#e7defa",Life:"#dff2e2",Health:"#fde3e3",Dental:"#dcf2f2",Prescription:"#f6e0f1",Gym:"#e9f4d6",Business:"#e3e8f0",Umbrella:"#dff1fb",Flood:"#d6ecfa",Pet:"#fdeeda",Tickets:"#fae0ec",Other:"#eceff3"};
+  var TILE_TINT={Auto:"#dbe7fd",Registration:"#e2e8f2",License:"#f6ecd2",Marriage:"#fbe9ec",Home:"#fdeed3",Renters:"#e7defa",Life:"#dff2e2",Health:"#fde3e3",Dental:"#dcf2f2",Prescription:"#f6e0f1",Gym:"#e9f4d6",Business:"#e3e8f0",Umbrella:"#dff1fb",Flood:"#d6ecfa",Pet:"#fdeeda",Tickets:"#fae0ec",Other:"#eceff3"};
   function tileTintFor(t){ return TILE_TINT[t] || "#eceff3"; }
   // A PDF picked as a file is stored in the card's photo field as a data URL
   // (same storage pattern as photos) — tell it apart by its prefix.
@@ -1184,7 +1188,7 @@
     var siteHref = site || searchLinkFor(p.carrier);
     var siteLabel = site ? ("🌐 "+esc(p.carrier)+" website ↗") : "🔎 Find "+esc(p.carrier)+" online ↗";
     var isReg = (p.type==="Registration" || p.type==="Auto");
-    var acctLabel = p.type==="Gym" ? "Member / acct no." : p.type==="Registration" ? "Registration no." : p.type==="License" ? "License no." : p.type==="Tickets" ? "Ticket / order no." : (p.type==="Health"||p.type==="Dental"||p.type==="Prescription") ? "Account / policy no." : "Policy / acct no.";
+    var acctLabel = p.type==="Gym" ? "Member / acct no." : p.type==="Registration" ? "Registration no." : p.type==="License" ? "License no." : p.type==="Marriage" ? "License / certificate no." : p.type==="Tickets" ? "Ticket / order no." : (p.type==="Health"||p.type==="Dental"||p.type==="Prescription") ? "Account / policy no." : "Policy / acct no.";
     var termLabel = p.type==="Registration" ? "Expires" : "Term";
     var termVal = p.type==="Registration" ? fmtDate(p.end) : (fmtDate(p.start)+' → '+fmtDate(p.end));
     var premLabel = p.type==="Gym" ? "Dues" : "Premium";
@@ -1232,11 +1236,14 @@
       '<div class="card-actions">'+
       '<a class="btn btn-navy btn-sm" href="'+esc(siteHref)+'" target="_blank" rel="noopener">'+siteLabel+'</a>'+
       '<button class="btn btn-outline btn-sm" type="button" data-act="send">📤 Send this document</button>'+
+      '<a class="btn btn-outline btn-sm" href="https://www.notarize.com/solutions/individuals" target="_blank" rel="noopener">🖋️ Get this notarized online</a>'+
       (isReg? '<a class="btn btn-outline btn-sm" href="https://www.pa.gov/services/penndot/renew-a-vehicle-registration.html" target="_blank" rel="noopener">Renew at PennDOT ↗</a>':"")+
       (p.phone? '<a class="btn btn-outline btn-sm" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">Call</a>':"")+
       '<button class="btn btn-outline btn-sm" data-act="edit">Edit</button>'+
       '<button class="btn btn-danger btn-sm" data-act="del">Remove</button>'+
       '</div>'+
+      '<p class="web-hint">Online notaries are available 24/7. You pay the notary’s fee (about $25 a seal) — and your ID is already here in your Folder for their video check.</p>'+
+      (p.type==="Marriage" ? '<p class="web-hint">A notary can’t certify a copy of a marriage license — official copies come from the county clerk who issued it. The online notary is for documents you sign, like affidavits and permissions.</p>' : "")+
       svcHtml;
   }
 
@@ -1693,9 +1700,10 @@
     else if(/(health|medical)/.test(low)) out.type="Health";
     else if(/(homeowner|dwelling|home insurance)/.test(low)) out.type="Home";
     else if(/(life insurance|term life)/.test(low)) out.type="Life";
+    else if(/(marriage license|marriage certificate|certificate of marriage)/.test(low)) out.type="Marriage";
     else if(/(renters|renter)/.test(low)) out.type="Renters";
     else if(/(commercial|business|general liability|workers)/.test(low)) out.type="Business";
-    if(out.type) out.found.push("Looks like: "+(out.type==="License" ? "a driver's license" : out.type==="Tickets" ? "event tickets" : out.type+" insurance"));
+    if(out.type) out.found.push("Looks like: "+(out.type==="License" ? "a driver's license" : out.type==="Tickets" ? "event tickets" : out.type==="Marriage" ? "a marriage license" : out.type+" insurance"));
     // Named insured — best effort from a labelled line
     var nm=String(raw||"").match(/(?:insured|member|subscriber|name)\s*[:\-]?\s*([A-Z][A-Za-z.'\-]+(?:\s+[A-Z][A-Za-z.'\-]+){0,3})/);
     if(nm && !findCompany(nm[1])) out.holder=nm[1].trim();
