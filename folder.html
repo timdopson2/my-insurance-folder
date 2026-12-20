@@ -191,6 +191,12 @@
   .scan-preview img{width:100%;max-height:220px;object-fit:cover;display:block}
   .scan-status{margin-top:10px;font-size:.92rem;font-weight:600}
   .scan-status.ok{color:var(--green)} .scan-status.busy{color:var(--amber)} .scan-status.warn{color:var(--red)}
+  /* Voice typing on the card form (Dec 19, 2026): a mic beside each text box */
+  .mic-row{display:flex;gap:8px;align-items:flex-start}
+  .mic-row input,.mic-row textarea{flex:1 1 auto;width:auto;min-width:0}
+  .mic-btn{flex:0 0 auto;margin-top:6px;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:1.2rem;line-height:1;cursor:pointer;padding:0}
+  .mic-btn.listening{background:var(--red-bg);border-color:var(--red);animation:micpulse 1.1s ease-in-out infinite}
+  @keyframes micpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
   .scan-found{margin-top:8px;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
   .scan-found:empty{display:none}
   .scan-raw{margin-top:8px;font-size:.82rem} .scan-raw summary{cursor:pointer;color:var(--muted);font-weight:600}
@@ -605,6 +611,8 @@
     </div>
     <p class="err" id="formErr" role="alert"></p>
     <input type="hidden" id="fId">
+    <p class="web-hint hidden" id="voiceHint" style="margin:0 0 4px">🎤 See a mic beside a box? Tap it and just say it — no typing needed.</p>
+    <p class="scan-status hidden" id="voiceStatus" role="status" style="margin:0 0 10px"></p>
     <div class="form-grid">
       <label>Type *
         <select id="fType" required>
@@ -1767,6 +1775,86 @@
 
   // ---- Form ----
   var dlg=$("dlg"), form=$("policyForm");
+
+  // ---- Voice typing on the card form (Dec 19, 2026) ----
+  // Audit finding: the ONLY speech recognition in the app was the
+  // guide-chat mic — the card form (vehicle forms included) had no voice
+  // input at all, so speaking at the Auto / Registration form had nothing
+  // listening, and the chat mic swallowed every recognition error
+  // silently. This wires the same recognition pattern the chat mic uses
+  // (lang en-US, single utterance, tap again to stop) into every text box
+  // on the form, and says failures out loud on the form in plain words.
+  var FormSR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var formRec=null, formRecBtn=null, formRecStopped=false;
+  function voiceStatus(msg, kind){
+    var s=$("voiceStatus"); if(!s) return;
+    if(!msg){ s.textContent=""; s.classList.add("hidden"); return; }
+    s.textContent=msg; s.className="scan-status "+(kind||""); s.classList.remove("hidden");
+  }
+  function voiceErrorText(code){
+    switch(code){
+      case "not-allowed": case "service-not-allowed":
+        return "The microphone is blocked for this site. Tap the lock icon beside the address bar, set Microphone to Allow, then tap the mic and try again.";
+      case "no-speech":
+        return "I didn't hear anything — tap the mic and try again.";
+      case "audio-capture":
+        return "No microphone was found on this device, so voice typing can't work here.";
+      case "network":
+        return "Voice typing needs an internet connection in this browser — check your connection, then try again.";
+      default:
+        return "I didn't catch that — tap the mic and try again.";
+    }
+  }
+  function endFormRec(){
+    formRec=null;
+    if(formRecBtn){ formRecBtn.classList.remove("listening"); formRecBtn.setAttribute("aria-pressed","false"); formRecBtn=null; }
+  }
+  function stopFormRec(){ if(formRec){ formRecStopped=true; try{ formRec.stop(); }catch(e){} } }
+  function startDictation(field, btn){
+    if(formRec){ stopFormRec(); return; } // tap any mic while listening = stop (same as the chat mic)
+    var rec;
+    try{ rec=new FormSR(); }catch(e){ voiceStatus("Voice typing isn't available in this browser.","warn"); return; }
+    formRec=rec; formRecBtn=btn; formRecStopped=false;
+    rec.lang="en-US"; rec.interimResults=false;
+    btn.classList.add("listening"); btn.setAttribute("aria-pressed","true");
+    voiceStatus("🎤 Listening… just say it. Tap the mic again to stop.","busy");
+    rec.onresult=function(ev){
+      var tx=""; for(var i=0;i<ev.results.length;i++) tx+=ev.results[i][0].transcript;
+      tx=tx.trim(); if(!tx) return;
+      var cur=field.value;
+      field.value=cur ? cur.replace(/\s+$/,"")+" "+tx : tx;
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+      field.dispatchEvent(new Event("change",{bubbles:true}));
+      voiceStatus("✓ Got it.","ok");
+      setTimeout(function(){ if(!formRec) voiceStatus(""); },2500);
+    };
+    rec.onerror=function(ev){
+      var code=(ev&&ev.error)?ev.error:"";
+      if(code==="aborted" && formRecStopped){ voiceStatus(""); return; } // the user stopped it on purpose
+      voiceStatus(voiceErrorText(code),"warn");
+    };
+    rec.onend=function(){
+      endFormRec();
+      var s=$("voiceStatus");
+      if(s && s.textContent.indexOf("Listening")===0) voiceStatus("");
+    };
+    try{ rec.start(); }catch(e){ endFormRec(); voiceStatus(voiceErrorText(""),"warn"); }
+  }
+  if(FormSR){
+    var vh=$("voiceHint"); if(vh) vh.classList.remove("hidden");
+    ["fCarrier","fWebsite","fNumber","fMemberId","fGroup","fPlate","fVin","fTitle","fHolder","fAgent","fPhone","fNotes"].forEach(function(id){
+      var field=$(id); if(!field) return;
+      var row=document.createElement("div"); row.className="mic-row";
+      field.parentNode.insertBefore(row, field); row.appendChild(field);
+      var b=document.createElement("button");
+      b.type="button"; b.className="mic-btn"; b.textContent="🎤";
+      b.setAttribute("aria-label","Speak this box instead of typing");
+      b.setAttribute("aria-pressed","false");
+      b.addEventListener("click", function(){ startDictation(field, b); });
+      row.appendChild(b);
+    });
+    dlg.addEventListener("close", stopFormRec);
+  }
   function resetScanUI(){
     currentPhoto=""; currentOcrText="";
     $("scanPreviewWrap").classList.add("hidden"); $("scanPreview").removeAttribute("src");
@@ -2804,10 +2892,17 @@
       if(rec){ rec.stop(); rec=null; note.textContent=""; return; }
       rec=new SR(); rec.lang="en-US"; rec.interimResults=false; note.textContent="Listening\u2026 tap the mic again to stop.";
       rec.onresult=function(ev){ var tx=""; for(var i=0;i<ev.results.length;i++)tx+=ev.results[i][0].transcript; rec=null; note.textContent=""; send(tx); };
-      rec.onerror=function(){ rec=null; note.textContent=""; };
+      // Errors used to be swallowed silently here (Dec 19, 2026) — a blocked
+      // mic looked exactly like "the voice doesn't hear me." Say them instead.
+      rec.onerror=function(ev){ rec=null; var code=(ev&&ev.error)?ev.error:"";
+        if(code==="not-allowed"||code==="service-not-allowed") note.textContent="The microphone is blocked for this site. Tap the lock icon beside the address bar, set Microphone to Allow, then try again.";
+        else if(code==="no-speech") note.textContent="I didn't hear anything — tap the mic and try again.";
+        else if(code==="audio-capture") note.textContent="No microphone was found on this device.";
+        else if(code==="aborted") note.textContent="";
+        else note.textContent="I didn't catch that — tap the mic and try again."; };
       rec.onend=function(){ rec=null; if(note.textContent.indexOf("Listening")===0)note.textContent=""; };
       rec.start();
-    }catch(e){ note.textContent=""; } });
+    }catch(e){ note.textContent="Voice typing isn't available in this browser."; } });
   }
   var shareBtn=el("shareBtn"), shareNote=el("shareNote");
   if(shareBtn){ shareBtn.addEventListener("click",function(){
