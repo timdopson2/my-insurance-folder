@@ -228,6 +228,16 @@
   .svc-block h4{margin:0;font-size:1rem}
   .svc-panel{margin-top:12px;background:var(--surface-2);border-radius:12px;padding:14px}
   .svc-panel .claim-num{display:inline-flex;margin:10px 0 4px}
+  /* Claim coaching checklist (Dec 19, 2026): calm steps shown above the
+     carrier number the moment the claim panel opens. */
+  .claim-coach{margin:0 0 12px;background:#fdf3e7;border:1.5px solid #d97706;border-radius:12px;padding:14px 16px}
+  .claim-coach h4{margin:0 0 8px;font-size:1.08rem;color:#92400e}
+  .claim-coach ol{margin:0;padding-left:22px;font-size:1.02rem;line-height:1.45;color:#101828}
+  .claim-coach li{margin:6px 0}
+  /* Pulled-over presentation (Dec 19, 2026): calm, high-contrast, readable
+     at arm's length — this screen may be shown to an officer. */
+  .present-note{border:1.5px dashed var(--line);border-radius:12px;padding:20px 16px;text-align:center;color:var(--muted);font-size:1.05rem;margin:0 0 12px;background:var(--surface-2)}
+  .present-label{font-size:1.3rem;font-weight:800;margin:18px 0 8px;color:#101828}
   /* Big category tiles (Dec 19, 2026): home is a scroll of big folder tiles */
   .tiles{display:grid;grid-template-columns:1fr;gap:14px;max-width:680px;margin:0 auto}
   .tile{display:flex;align-items:center;gap:20px;width:100%;min-height:33vh;border:1px solid var(--line);border-radius:22px;padding:22px;cursor:pointer;font:inherit;color:#101828;text-align:left;box-shadow:var(--shadow)}
@@ -349,6 +359,9 @@
   </div>
   <div style="max-width:680px;margin:16px auto 0">
     <button class="btn btn-gold" id="addBigBtn" type="button" style="width:100%;min-height:66px;font-size:1.25rem;font-weight:800">➕ Add a card or document</button>
+  </div>
+  <div style="max-width:680px;margin:12px auto 0">
+    <button class="btn btn-navy" id="pulledOverBtn" type="button" style="width:100%;min-height:66px;font-size:1.12rem;font-weight:800;border:2px solid var(--gold)">🚔 Pulled over? Tim presents your license &amp; registration</button>
   </div>
 
   <div id="tilesSection">
@@ -540,6 +553,15 @@
     <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
     <div class="section-head" style="margin-top:12px"><h2>📂 More folders</h2><p>The folders you don't open every day</p></div>
     <div class="tiles" id="moreTiles" aria-label="More folders"></div>
+  </div>
+
+  <div id="viewPresent" class="view hidden">
+    <button class="backbtn mainbtn" type="button" data-home>🏠 Main screen</button>
+    <div style="max-width:680px;margin:14px auto 0">
+      <h2 style="font-size:1.6rem;margin:0 0 4px">License &amp; registration</h2>
+      <p style="font-size:1.1rem;margin:0 0 6px">Here you go, Officer — my driver's license and vehicle registration, right from my folder.</p>
+      <div id="presentDocs"></div>
+    </div>
   </div>
 </div>
 
@@ -1092,13 +1114,14 @@
   // own page. Home is one page; a category, a card, renewals, help and backup
   // each open on their own page with a Back button — no more one long page
   // where everything runs together.
-  var VIEWS=["viewIntro","viewHome","viewCategory","viewCard","viewRenew","viewHelp","viewBackup","viewAgent","viewMore"];
+  var VIEWS=["viewIntro","viewHome","viewCategory","viewCard","viewRenew","viewHelp","viewBackup","viewAgent","viewMore","viewPresent"];
   var navStack=[];
   function currentViewId(){
     for(var i=0;i<VIEWS.length;i++){ var el=$(VIEWS[i]); if(el && !el.classList.contains("hidden")) return VIEWS[i]; }
     return "viewHome";
   }
   function showView(id){
+    stopClaimCoach();
     VIEWS.forEach(function(v){ var el=$(v); if(el) el.classList.toggle("hidden", v!==id); });
     var band=document.querySelector(".band");
     if(band) band.style.display = (id==="viewHome") ? "" : "none";
@@ -1136,6 +1159,7 @@
     if(id==="viewHelp") return "This page shows how the wallet works, step by step.";
     if(id==="viewBackup") return "This page backs up your wallet and moves it to another phone.";
     if(id==="viewMore") return "More folders. Umbrella and Flood insurance live here.";
+    if(id==="viewPresent") return "Hello, Officer. Here is my driver's license and my vehicle registration.";
     return "Welcome to your folder. Tap a picture to open that folder, or tap Add to put a new card in.";
   }
   function speakLine(text){
@@ -1160,16 +1184,71 @@
     if(id==="viewHelp") return "audio/hello-help.mp3";
     if(id==="viewBackup") return "audio/hello-backup.mp3";
     if(id==="viewMore") return "audio/hello-more.mp3";
+    if(id==="viewPresent") return "audio/pulled-over.mp3";
     return "audio/hello-home.mp3";
   }
   function stopHello(){
     try{ if(helloAudio){ helloAudio.pause(); helloAudio.currentTime=0; } }catch(e){}
+    stopMoment();
+  }
+  // ---- Guided moments in Tim's own voice (Dec 19, 2026): pre-recorded
+  // clips under audio/, played through their own element so they never
+  // fight the Sarah view greetings. Any failure falls back silently.
+  var momentAudio=null;
+  var welcomeClipPlaying=false;
+  function stopMoment(){
+    welcomeClipPlaying=false;
+    try{ if(momentAudio){ momentAudio.pause(); momentAudio.currentTime=0; } }catch(e){}
+  }
+  function playMomentClip(src, fallbackFn, isWelcome){
+    var fell=false;
+    function fb(){ if(fell) return; fell=true; if(isWelcome) welcomeClipPlaying=false; if(fallbackFn) fallbackFn(); }
+    try{
+      stopHello();
+      stopClaimCoach();
+      try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+      if(!momentAudio) momentAudio=new Audio();
+      momentAudio.onerror=fb;
+      momentAudio.onended=function(){ if(isWelcome) welcomeClipPlaying=false; };
+      momentAudio.src=src;
+      if(isWelcome) welcomeClipPlaying=true;
+      var p=momentAudio.play();
+      if(p&&p.catch) p.catch(fb);
+    }catch(e){ fb(); }
+  }
+  // ---- First-touch welcome (Dec 19, 2026, Timothy's words): the very first
+  // time narration ever plays on this device, Tim introduces himself; the
+  // first narration of every later visit is his "welcome back" instead of
+  // the view's Sarah hello. After that one moment, views greet as usual.
+  // Tracked on this device only — the wallet cards are untouched.
+  var WELCOME_KEY="my-insurance-folder:welcomed";
+  var welcomeDoneThisLoad=false;
+  function welcomedBefore(){
+    try{ return window.localStorage.getItem(WELCOME_KEY)==="1"; }catch(e){ return false; }
   }
   function playViewVoice(id){
+    if(id!=="viewPresent" && !welcomeDoneThisLoad){
+      welcomeDoneThisLoad=true;
+      if(!welcomedBefore()){
+        try{ window.localStorage.setItem(WELCOME_KEY,"1"); }catch(e){}
+        playMomentClip("audio/welcome-first.mp3", function(){ playViewHello(id); }, true);
+      } else {
+        playMomentClip("audio/welcome-back.mp3", function(){ playViewHello(id); }, true);
+      }
+      return;
+    }
+    if(id==="viewPresent") welcomeDoneThisLoad=true;
+    playViewHello(id);
+  }
+  function playViewHello(id){
+    // Don't talk over Tim's welcome — the next view change greets normally.
+    // The pulled-over presentation always cuts through: it's an emergency.
+    if(welcomeClipPlaying && id!=="viewPresent") return;
     var fell=false;
     function fallback(){ if(fell) return; fell=true; speakLine(viewLine(id)); }
     try{
       stopHello();
+      stopClaimCoach();
       try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
       if(!helloAudio) helloAudio=new Audio();
       helloAudio.onerror=fallback;
@@ -1177,6 +1256,24 @@
       var p=helloAudio.play();
       if(p&&p.catch) p.catch(fallback);
     }catch(e){ fallback(); }
+  }
+  // ---- Claim coaching audio (Dec 19, 2026): Tim talks the user through
+  // the first minutes after an accident while the claim panel is open.
+  var claimAudio=null;
+  function playClaimCoach(){
+    if(!narrOn) return;
+    try{
+      stopHello();
+      try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+      if(!claimAudio) claimAudio=new Audio();
+      claimAudio.onerror=function(){};
+      claimAudio.src="audio/claim-coach.mp3";
+      var p=claimAudio.play();
+      if(p&&p.catch) p.catch(function(){});
+    }catch(e){}
+  }
+  function stopClaimCoach(){
+    try{ if(claimAudio){ claimAudio.pause(); claimAudio.currentTime=0; } }catch(e){}
   }
   function narrateView(id){
     if(!narrOn || !narrArmed) return;
@@ -1203,6 +1300,7 @@
         try{ window.localStorage.setItem(NARRATE_KEY,"off"); }catch(e){}
         try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
         stopHello();
+        stopClaimCoach();
       } else {
         narrOn=true;
         try{ window.localStorage.setItem(NARRATE_KEY,"on"); }catch(e){}
@@ -1332,26 +1430,37 @@
   }
 
   // Agency services panels on the card page: claim lookup + agent request.
+  // Claim coaching (Dec 19, 2026): before the phone number, a calm checklist
+  // for the first minutes after an accident, with Tim's voice talking the
+  // user through it. The text stands on its own if the audio can't play.
+  var CLAIM_COACH_HTML='<div class="claim-coach"><h4>🚨 If this just happened</h4><ol>'+
+    '<li>Make sure everyone is safe — call 911.</li>'+
+    '<li>Take pictures and video of everything with your phone.</li>'+
+    '<li>Don’t volunteer your insurance information unless you’re certain you made a mistake.</li>'+
+    '<li>Always ask for the other driver’s insurance information.</li>'+
+    '</ol></div>';
   function showClaimPanel(p, host){
     var panel=host.querySelector('[data-svc-panel]');
     if(!panel) return;
     var svc=findCarrierSvc(p.carrier);
     var tip=claimTipFor(p.type);
     if(svc && svc.claims){
-      panel.innerHTML='<div class="svc-panel"><b>'+esc(svc.name)+' — claims line, 24/7</b><br>'+
+      panel.innerHTML=CLAIM_COACH_HTML+'<div class="svc-panel"><b>'+esc(svc.name)+' — claims line, 24/7</b><br>'+
         '<a class="btn btn-navy claim-num" href="'+telHref(svc.claims)+'">📞 '+esc(svc.claims)+'</a>'+
         '<p style="margin:6px 0 0">'+esc(tip)+'</p>'+
         '<p class="web-hint">Have your policy number ready'+(p.number ? ': '+esc(p.number) : '')+'. Rather talk to us first? Call the office at '+AGENCY_PHONE_LABEL+'.</p></div>';
     } else {
-      panel.innerHTML='<div class="svc-panel"><b>Call your agent — we’ll start the claim with you</b><br>'+
+      panel.innerHTML=CLAIM_COACH_HTML+'<div class="svc-panel"><b>Call your agent — we’ll start the claim with you</b><br>'+
         '<a class="btn btn-navy claim-num" href="tel:'+AGENCY_PHONE_TEL+'">📞 C Dopson Insurance Group — '+AGENCY_PHONE_LABEL+'</a>'+
         '<p style="margin:6px 0 0">'+esc(tip)+'</p></div>';
     }
+    playClaimCoach();
   }
   var AGENT_REQUEST_TYPES=["ID card","Certificate of insurance","Policy change","Billing question","New quote","Other"];
   function showAskPanel(p, host){
     var panel=host.querySelector('[data-svc-panel]');
     if(!panel) return;
+    stopClaimCoach();
     panel.innerHTML='<div class="svc-panel"><b>What do you need from the office?</b>'+
       '<div class="card-actions" style="margin-top:10px">'+
       AGENT_REQUEST_TYPES.map(function(t){ return '<button class="btn btn-outline btn-sm" type="button" data-req="'+esc(t)+'">'+esc(t)+'</button>'; }).join("")+
@@ -1488,6 +1597,46 @@
   $("enterWalletBtn").addEventListener("click", function(){ goHome(); });
   $("agentBtn").addEventListener("click", function(){ goView("viewAgent"); });
   $("moreFoldersBtn").addEventListener("click", function(){ goView("viewMore"); });
+
+  // ---- Pulled-over presentation (Dec 19, 2026): one big button on Home
+  // opens a calm, high-contrast screen with the license and registration
+  // photos large enough to hand to an officer, while Tim's voice presents
+  // them. Missing documents get a plain note — never a broken image.
+  function firstCardOfType(type){
+    for(var i=0;i<policies.length;i++){ if(policies[i].type===type) return policies[i]; }
+    return null;
+  }
+  function presentDocHTML(p, label, missingNote, noPhotoNote){
+    var head='<div class="present-label">'+esc(label)+'</div>';
+    if(!p) return head+'<p class="present-note">'+esc(missingNote)+'</p>';
+    if(isPdfPhoto(p)){
+      return head+'<figure class="card-photo"><div style="padding:22px;text-align:center"><div style="font-size:3rem" aria-hidden="true">📄</div><div style="font-weight:700;margin-top:6px">PDF document on file</div></div><figcaption><span>Saved with this card</span><button class="btn btn-outline btn-sm" type="button" data-present-pdf="'+esc(p.id)+'">Open / download PDF</button></figcaption></figure>';
+    }
+    if(p.photo){
+      return head+'<figure class="card-photo"><img src="'+esc(p.photo)+'" alt="'+esc(label)+' photo"><figcaption><span>'+esc(p.carrier||"")+'</span><a href="'+esc(p.photo)+'" target="_blank" rel="noopener">View full photo ↗</a></figcaption></figure>';
+    }
+    return head+'<p class="present-note">'+esc(noPhotoNote)+'</p>';
+  }
+  function openPresentView(){
+    var lic=firstCardOfType("License");
+    var reg=firstCardOfType("Registration");
+    var host=$("presentDocs");
+    host.innerHTML=
+      presentDocHTML(lic, "🪪 Driver's license",
+        "No license saved yet — add it under Driver's License",
+        "Your license is saved, but it has no photo yet — add one under Driver's License")+
+      presentDocHTML(reg, "🚘 Vehicle registration",
+        "No registration saved yet — add it under Registration",
+        "Your registration is saved, but it has no photo yet — add one under Registration");
+    Array.prototype.forEach.call(host.querySelectorAll("[data-present-pdf]"), function(b){
+      b.addEventListener("click", function(){
+        var id=b.getAttribute("data-present-pdf");
+        for(var i=0;i<policies.length;i++){ if(policies[i].id===id){ openPdf(policies[i]); break; } }
+      });
+    });
+    goView("viewPresent");
+  }
+  $("pulledOverBtn").addEventListener("click", openPresentView);
 
   // One big folder tile — home page 1 and the More folders page share it.
   // Umbrella and Flood live on the More folders page (Dec 19, 2026).
