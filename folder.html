@@ -2747,7 +2747,23 @@
   function el(id){return document.getElementById(id);}
   var dlg=el("brainDlg"), msgs=el("brainMsgs"), input=el("brainInput"), note=el("brainNote"), micBtn=el("brainMicBtn");
   function bubble(text,me){ var d=document.createElement("div"); d.textContent=text; d.style.cssText="max-width:88%;padding:9px 11px;border-radius:12px;line-height:1.35;"+(me?"align-self:flex-end;background:#e8eefc;":"align-self:flex-start;background:#f4f1e6;"); msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight; }
-  function speakFallback(text){ try{ if(!("speechSynthesis" in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; speechSynthesis.speak(u); }catch(e){} }
+  // Fallback voice choice: left to itself, speechSynthesis often picks a
+  // male default voice. When the cloned voice can't play, explicitly pick
+  // a female en-US voice if this device has one; only when it has none do
+  // we leave the utterance on the device default.
+  var femaleVoice=null;
+  function pickFemaleVoice(){
+    try{
+      var vs=speechSynthesis.getVoices()||[];
+      var prefs=["Samantha","Google US English","Microsoft Zira","Microsoft Aria","Karen","Susan"];
+      for(var i=0;i<prefs.length;i++){ for(var j=0;j<vs.length;j++){ if((vs[j].name||"").indexOf(prefs[i])>=0) return vs[j]; } }
+      for(var j=0;j<vs.length;j++){ var v=vs[j]; if(v.lang&&v.lang.toLowerCase().indexOf("en")===0&&/female/i.test(v.name||"")) return v; }
+    }catch(e){}
+    return null;
+  }
+  function refreshFemaleVoice(){ var v=pickFemaleVoice(); if(v) femaleVoice=v; }
+  try{ if("speechSynthesis" in window){ refreshFemaleVoice(); if(speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged",refreshFemaleVoice); } }catch(e){}
+  function speakFallback(text){ try{ if(!("speechSynthesis" in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; var v=femaleVoice||pickFemaleVoice(); if(v)u.voice=v; speechSynthesis.speak(u); }catch(e){} }
   // Chat replies are spoken in Timothy's own cloned voice: the brain's
   // /speak endpoint returns the reply as MP3 (ElevenLabs). Any failure —
   // brain unreachable, quota, no audio — falls back to the phone's voice.
@@ -2772,7 +2788,7 @@
   function send(q){ q=(q||"").trim(); if(!q)return; bubble(q,true); input.value=""; note.textContent="The guide is thinking\u2026";
     var ctl=("AbortController" in window)?new AbortController():null; var to=null;
     if(ctl){ to=setTimeout(function(){try{ctl.abort();}catch(e){}},45000); }
-    var opts={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid,message:q})};
+    var opts={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid,message:q,context:"folder"})};
     if(ctl)opts.signal=ctl.signal;
     fetch(BASE+"/chat",opts).then(function(r){ if(to)clearTimeout(to); if(!r.ok)throw new Error("bad"); return r.json(); }).then(function(data){
       note.textContent=""; var rep=(data&&typeof data.reply==="string"&&data.reply.trim())?data.reply.trim():"Sorry \u2014 I don\u2019t have an answer for that one. Please call the office at (267) 418-8036."; bubble(rep,false); speak(rep);
