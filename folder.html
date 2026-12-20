@@ -867,7 +867,11 @@
 
   // Known companies -> official website. Matched on the name as typed / read off a card.
   var COMPANIES = [
-    {name:"Progressive", url:"https://www.progressive.com", aliases:["progressive"]},
+    // Progressive also issues cards under legal underwriting names that do
+    // NOT contain the word "Progressive" (United Financial Casualty = its
+    // commercial auto company; National Continental; Drive Insurance) plus a
+    // family of "Progressive <word>" subsidiaries — all map to Progressive.
+    {name:"Progressive", url:"https://www.progressive.com", aliases:["progressive","united financial casualty","national continental","progressive casualty","progressive specialty","progressive direct","progressive advanced","progressive northern","progressive bayside","progressive preferred","progressive southeastern","progressive northwestern","progressive american","progressive classic","progressive county mutual","drive insurance"]},
     {name:"State Farm", url:"https://www.statefarm.com", aliases:["state farm"]},
     {name:"GEICO", url:"https://www.geico.com", aliases:["geico","government employees insurance"]},
     {name:"Allstate", url:"https://www.allstate.com", aliases:["allstate"]},
@@ -973,7 +977,7 @@
   var AGENCY_PHONE_LABEL="(267) 418-8036";
   var AGENCY_EMAIL="timdopson2@gmail.com";
   var CARRIER_SVC = [
-    {name:"Progressive", claims:"1-800-776-4737", pay:"https://www.progressive.com", keys:["progressive"]},
+    {name:"Progressive", claims:"1-800-776-4737", pay:"https://www.progressive.com", keys:["progressive","united financial casualty","national continental","progressive casualty","progressive specialty","progressive direct","progressive advanced","progressive northern","progressive bayside","progressive preferred","progressive southeastern","progressive northwestern","progressive american","progressive classic","progressive county mutual","drive insurance"]},
     {name:"GEICO", claims:"1-800-841-3000", pay:"https://www.geico.com", keys:["geico","government employees insurance"]},
     {name:"Travelers", claims:"1-800-252-4633", pay:"https://www.travelers.com", keys:["travelers"]},
     {name:"Allstate", claims:"1-800-255-7828", pay:"https://www.allstate.com", keys:["allstate"]},
