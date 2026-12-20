@@ -1168,7 +1168,9 @@
   // When a view opens, the guide greets you and says what the screen is for
   // (1–2 short sentences). The greetings are pre-recorded clips in the guide
   // voice (Sarah) under audio/ — soft and human, not the phone's robot
-  // voice; speechSynthesis is only a fallback if a clip can't play.
+  // voice. NO ROBOT RULE (Dec 20, 2026): if a clip can't play, the
+  // greeting is simply silent — the phone's speech voice never speaks
+  // for Sarah or Tim.
   // Browsers won't play sound before the first tap, so narration arms on
   // the first tap anywhere; from then on every view change speaks. The
   // on/off choice is kept on this device.
@@ -1176,30 +1178,9 @@
   var narrOn=true;
   try{ narrOn = window.localStorage.getItem(NARRATE_KEY)!=="off"; }catch(e){}
   var narrArmed=false;
-  function viewLine(id){
-    if(id==="viewIntro") return "Welcome to My Insurance Folder. Tap Find my wallet to open your folder.";
-    if(id==="viewCategory") return "This is your "+shortLabel(catType||"Other")+" folder. Tap a card to see it big, or tap Add to put a new one in.";
-    if(id==="viewCard") return "Here's your card, big and clear. You can send it, ask your agent, or go back to the main screen.";
-    if(id==="viewAgent") return "This is your agent's page. Tap to call the office, send an email, or get a new quote.";
-    if(id==="viewRenew") return "These are your cards coming up for renewal, soonest first. Tap one to open it.";
-    if(id==="viewHelp") return "This page shows how the wallet works, step by step.";
-    if(id==="viewBackup") return "This page backs up your wallet and moves it to another phone.";
-    if(id==="viewMore") return "More folders. Umbrella and Flood insurance live here.";
-    if(id==="viewPresent") return "Hello, Officer. Here is my driver's license and my vehicle registration.";
-    return "Welcome to your folder. Tap a picture to open that folder, or tap Add to put a new card in.";
-  }
-  function speakLine(text){
-    try{
-      if(!("speechSynthesis" in window)) return;
-      speechSynthesis.cancel();
-      var u=new SpeechSynthesisUtterance(text);
-      u.lang="en-US";
-      speechSynthesis.speak(u);
-    }catch(e){}
-  }
   // Pre-recorded greeting clips (Sarah, the guide voice) — one per view,
   // one per category. Relative paths: the audio/ folder sits beside this
-  // page. Any clip problem falls back to speakLine() — never silence.
+  // page. Any clip problem falls back to silence — never the robot voice.
   var helloAudio=null;
   function viewClip(id){
     if(id==="viewIntro") return "audio/hello-intro.mp3";
@@ -1232,7 +1213,6 @@
     try{
       stopHello();
       stopClaimCoach();
-      try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
       if(!momentAudio) momentAudio=new Audio();
       momentAudio.onerror=fb;
       momentAudio.onended=function(){ if(isWelcome) welcomeClipPlaying=false; };
@@ -1271,11 +1251,10 @@
     // The pulled-over presentation always cuts through: it's an emergency.
     if(welcomeClipPlaying && id!=="viewPresent") return;
     var fell=false;
-    function fallback(){ if(fell) return; fell=true; speakLine(viewLine(id)); }
+    function fallback(){ if(fell) return; fell=true; /* clip could not play — stay silent, never the robot voice */ }
     try{
       stopHello();
       stopClaimCoach();
-      try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
       if(!helloAudio) helloAudio=new Audio();
       helloAudio.onerror=fallback;
       helloAudio.src=viewClip(id);
@@ -1290,7 +1269,6 @@
     if(!narrOn) return;
     try{
       stopHello();
-      try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
       if(!claimAudio) claimAudio=new Audio();
       claimAudio.onerror=function(){};
       claimAudio.src="audio/claim-coach.mp3";
@@ -1324,7 +1302,6 @@
       if(narrOn){
         narrOn=false;
         try{ window.localStorage.setItem(NARRATE_KEY,"off"); }catch(e){}
-        try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
         stopHello();
         stopClaimCoach();
       } else {
@@ -3028,33 +3005,24 @@
   function el(id){return document.getElementById(id);}
   var dlg=el("brainDlg"), msgs=el("brainMsgs"), input=el("brainInput"), note=el("brainNote"), micBtn=el("brainMicBtn");
   function bubble(text,me){ var d=document.createElement("div"); d.textContent=text; d.style.cssText="max-width:88%;padding:9px 11px;border-radius:12px;line-height:1.35;"+(me?"align-self:flex-end;background:#e8eefc;":"align-self:flex-start;background:#f4f1e6;"); msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight; }
-  // Fallback voice choice: left to itself, speechSynthesis often picks a
-  // male default voice. When the cloned voice can't play, explicitly pick
-  // a female en-US voice if this device has one; only when it has none do
-  // we leave the utterance on the device default.
-  var femaleVoice=null;
-  function pickFemaleVoice(){
-    try{
-      var vs=speechSynthesis.getVoices()||[];
-      var prefs=["Samantha","Google US English","Microsoft Zira","Microsoft Aria","Karen","Susan"];
-      for(var i=0;i<prefs.length;i++){ for(var j=0;j<vs.length;j++){ if((vs[j].name||"").indexOf(prefs[i])>=0) return vs[j]; } }
-      for(var j=0;j<vs.length;j++){ var v=vs[j]; if(v.lang&&v.lang.toLowerCase().indexOf("en")===0&&/female/i.test(v.name||"")) return v; }
-    }catch(e){}
-    return null;
-  }
-  function refreshFemaleVoice(){ var v=pickFemaleVoice(); if(v) femaleVoice=v; }
-  try{ if("speechSynthesis" in window){ refreshFemaleVoice(); if(speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged",refreshFemaleVoice); } }catch(e){}
-  function speakFallback(text){ try{ if(!("speechSynthesis" in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; var v=femaleVoice||pickFemaleVoice(); if(v)u.voice=v; speechSynthesis.speak(u); }catch(e){} }
   // Chat replies are spoken in Timothy's own cloned voice: the brain's
-  // /speak endpoint returns the reply as MP3 (ElevenLabs). Any failure —
-  // brain unreachable, quota, no audio — falls back to the phone's voice.
+  // /speak endpoint returns the reply as MP3 (ElevenLabs).
+  // NO ROBOT RULE (Dec 20, 2026): any failure — brain unreachable,
+  // quota, no audio, playback blocked — NEVER falls back to the
+  // phone's speech voice. The answer stays on screen and the note
+  // offers a tap to hear Tim's real voice; the fresh tap is what
+  // restores the audio unlock on phones.
   // The narration on/off choice governs chat speech too.
+  function speakFail(text){
+    note.textContent="\uD83D\uDD0A Tap here to hear Tim read this answer out loud.";
+    note.style.cursor="pointer";
+    note.onclick=function(){ note.onclick=null; note.style.cursor=""; note.textContent=""; speak(text); };
+  }
   var guideAudio=null;
   function stopGuideAudio(){ try{ if(guideAudio){ guideAudio.pause(); guideAudio.removeAttribute("src"); guideAudio=null; } }catch(e){} }
   function narrateOff(){ try{ return window.localStorage.getItem("my-insurance-folder:narrate")==="off"; }catch(e){ return false; } }
   function speak(text){
     if(narrateOff()){ stopGuideAudio(); return; }
-    try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
     stopGuideAudio();
     fetch(BASE+"/speak",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text})}).then(function(r){ if(!r.ok)throw new Error("bad"); return r.json(); }).then(function(data){
       if(!data||!data.audio_base64) throw new Error("noaudio");
@@ -3063,10 +3031,10 @@
       var url=URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}));
       guideAudio=new Audio(url);
       guideAudio.onended=function(){ try{URL.revokeObjectURL(url);}catch(e){} };
-      var p=guideAudio.play(); if(p&&p.catch)p.catch(function(){ speakFallback(text); });
-    }).catch(function(){ speakFallback(text); });
+      var p=guideAudio.play(); if(p&&p.catch)p.catch(function(){ speakFail(text); });
+    }).catch(function(){ speakFail(text); });
   }
-  function send(q){ q=(q||"").trim(); if(!q)return; bubble(q,true); input.value=""; note.textContent="The guide is thinking\u2026";
+  function send(q){ q=(q||"").trim(); if(!q)return; note.onclick=null; note.style.cursor=""; bubble(q,true); input.value=""; note.textContent="The guide is thinking\u2026";
     var ctl=("AbortController" in window)?new AbortController():null; var to=null;
     if(ctl){ to=setTimeout(function(){try{ctl.abort();}catch(e){}},45000); }
     var opts={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid,message:q,context:"folder"})};
@@ -3076,7 +3044,7 @@
     }).catch(function(){ note.textContent=""; bubble("The guide can\u2019t be reached right now. Please call the office at (267) 418-8036 and we\u2019ll help you directly.",false); });
   }
   el("brainOpenBtn").addEventListener("click",function(){ if(typeof dlg.showModal==="function")dlg.showModal(); else dlg.setAttribute("open",""); if(!msgs.hasChildNodes()){ bubble("Hi! I\u2019m the Insurance Universe guide. Ask me anything about insurance, or about keeping your cards in this folder.",false); } setTimeout(function(){try{input.focus();}catch(e){}},60); });
-  el("brainClose").addEventListener("click",function(){ try{speechSynthesis.cancel();}catch(e){} stopGuideAudio(); if(typeof dlg.close==="function")dlg.close(); else dlg.removeAttribute("open"); });
+  el("brainClose").addEventListener("click",function(){ stopGuideAudio(); if(typeof dlg.close==="function")dlg.close(); else dlg.removeAttribute("open"); });
   el("brainSendBtn").addEventListener("click",function(){ send(input.value); });
   input.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); send(input.value); } });
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
