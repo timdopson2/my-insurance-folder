@@ -273,6 +273,37 @@
   footer .brand-line{font-size:.95rem}
   footer .brand-line a{font-weight:700}
   @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} .toast{transition:none} }
+
+  /* Camera guide viewfinder (Dec 21, 2026): in-app camera with a card /
+     document guide frame. A <dialog> so it stacks above the form dialog.
+     Falls back to the native file inputs whenever getUserMedia is
+     unavailable — see the "Camera guide viewfinder" script block. */
+  dialog.cam-guide{padding:0;border:0;margin:0;width:100%;height:100%;max-width:100%;max-height:100%;background:#000;color:#fff}
+  dialog.cam-guide::backdrop{background:#000}
+  .cam-shell{display:flex;flex-direction:column;height:100%}
+  .cam-stage{position:relative;flex:1 1 auto;overflow:hidden;background:#000;min-height:0}
+  .cam-video,.cam-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cam-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.35);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.58);pointer-events:none}
+  .cam-frame i{position:absolute;width:38px;height:38px;border:0 solid #ffcf4d}
+  .cam-frame i.tl{left:-3px;top:-3px;border-top-width:6px;border-left-width:6px;border-top-left-radius:10px}
+  .cam-frame i.tr{right:-3px;top:-3px;border-top-width:6px;border-right-width:6px;border-top-right-radius:10px}
+  .cam-frame i.bl{left:-3px;bottom:-3px;border-bottom-width:6px;border-left-width:6px;border-bottom-left-radius:10px}
+  .cam-frame i.br{right:-3px;bottom:-3px;border-bottom-width:6px;border-right-width:6px;border-bottom-right-radius:10px}
+  .cam-panel{background:#0a0f1c;padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));text-align:center}
+  .cam-prompt{font-size:1.25rem;font-weight:800;margin:0 0 2px;color:#fff}
+  .cam-tip{font-size:.98rem;margin:0 0 12px;color:#c7d2e6}
+  .cam-toggle{display:inline-flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px;gap:4px;margin:0 0 14px}
+  .cam-mode{appearance:none;border:0;background:transparent;color:#fff;font:inherit;font-weight:700;border-radius:999px;padding:8px 20px;min-height:44px;cursor:pointer}
+  .cam-mode.on{background:var(--gold);color:#1a1403}
+  .cam-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:440px;margin:0 auto}
+  .cam-actions.center{justify-content:center}
+  .cam-sidebtn{appearance:none;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3);font:inherit;font-weight:600;border-radius:999px;padding:0 16px;min-height:48px;cursor:pointer;flex:0 0 auto}
+  .cam-shutter{appearance:none;width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:var(--gold);cursor:pointer;flex:0 0 auto;padding:0}
+  .cam-shutter:active{transform:scale(.94)}
+  .cam-reviewbtn{appearance:none;font:inherit;font-weight:700;border-radius:999px;padding:0 22px;min-height:54px;cursor:pointer;border:1px solid rgba(255,255,255,.3)}
+  .cam-reviewbtn.retake{background:rgba(255,255,255,.1);color:#fff}
+  .cam-reviewbtn.use{background:var(--gold);color:#1a1403;border-color:transparent}
+  .cam-note{margin:12px auto 0;max-width:52ch;color:#f2c94c;font-weight:600;font-size:.98rem}
 </style>
 </head>
 <body>
@@ -364,7 +395,7 @@
     <button type="button" class="safari-note-copy" id="safariNoteCopy">Copy the address</button>
     <span class="safari-note-msg" id="safariNoteMsg" aria-live="polite"></span>
   </div>
-  <p class="build-stamp">Voice build · Dec 20, 2026</p>
+  <p class="build-stamp">Voice build + Guide · Dec 20, 2026</p>
 
   <div class="toolbar">
     <div class="search">
@@ -816,6 +847,34 @@
     <p class="sub hidden" id="notaryMarriageNote">A notary can’t certify a copy of a marriage license — official copies come from the county clerk who issued it. The online notary is for documents you sign, like affidavits and permissions.</p>
     <div class="form-actions">
       <button class="btn btn-outline" type="button" id="notaryCancel">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="cam-guide" id="camGuide" aria-label="Camera guide">
+  <div class="cam-shell">
+    <div class="cam-stage" id="camStage">
+      <video class="cam-video" id="camVideo" playsinline muted autoplay></video>
+      <img class="cam-still hidden" id="camStill" alt="The photo you just took">
+      <div class="cam-frame" id="camFrame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+    </div>
+    <div class="cam-panel">
+      <p class="cam-prompt" id="camPrompt">Line the card up inside the frame</p>
+      <p class="cam-tip" id="camTip">Fill the frame, keep it flat, watch the glare</p>
+      <div class="cam-toggle" role="group" aria-label="Card or document">
+        <button class="cam-mode on" id="camModeCard" type="button">🪪 Card</button>
+        <button class="cam-mode" id="camModeDoc" type="button">📄 Document</button>
+      </div>
+      <div class="cam-actions" id="camLiveActions">
+        <button class="cam-sidebtn" id="camCancelBtn" type="button">Cancel</button>
+        <button class="cam-shutter" id="camShutterBtn" type="button" aria-label="Take the photo"></button>
+        <button class="cam-sidebtn" id="camPickerBtn" type="button">Use picker</button>
+      </div>
+      <div class="cam-actions center hidden" id="camReviewActions">
+        <button class="cam-reviewbtn retake" id="camRetakeBtn" type="button">↩ Retake</button>
+        <button class="cam-reviewbtn use" id="camUseBtn" type="button">✓ Use this photo</button>
+      </div>
+      <p class="cam-note hidden" id="camNote" role="status"></p>
     </div>
   </div>
 </dialog>
@@ -2821,6 +2880,155 @@
       handlePhotoFile(f);
       e.target.value="";
     });
+  });
+
+  // ---- Camera guide viewfinder (Dec 21, 2026) ----
+  // The three camera inputs (scanFileTop, scanFileEmpty, photoInput)
+  // normally open the native camera with no guide. When getUserMedia is
+  // available we intercept their click and open an in-app viewfinder with
+  // a card / document guide frame instead; the captured JPEG is fed to
+  // handlePhotoFile — the exact same path a picked file takes (smart-
+  // capture straighten + OCR). Fallback is total: with no getUserMedia
+  // the click is never intercepted and the native picker opens exactly
+  // as before; if the stream is denied or errors, the viewfinder stays
+  // open with a note and a "Use picker" button whose real tap re-opens
+  // the native input from a genuine user gesture.
+  var camStream=null, camTargetInput=null, camBypassNative=false, camMode="card", camBlob=null, camStillUrl="";
+  function camGumSupported(){
+    return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia==="function");
+  }
+  function camSizeFrame(){
+    var stage=$("camStage"), frame=$("camFrame");
+    if(!stage || !frame) return;
+    var W=stage.clientWidth||window.innerWidth||360, H=stage.clientHeight||window.innerHeight||480;
+    var aspect=(camMode==="doc") ? (1/1.29) : 1.586; // width / height
+    var w=Math.min(W*0.88, H*0.68*aspect), h=w/aspect;
+    if(h>H*0.68){ h=H*0.68; w=h*aspect; }
+    frame.style.width=Math.round(w)+"px";
+    frame.style.height=Math.round(h)+"px";
+  }
+  function camSetMode(mode){
+    camMode=(mode==="doc") ? "doc" : "card";
+    $("camModeCard").classList.toggle("on", camMode==="card");
+    $("camModeDoc").classList.toggle("on", camMode==="doc");
+    if(camMode==="doc"){
+      $("camPrompt").textContent="Line the page up inside the frame";
+      $("camTip").textContent="Fit the whole page in, keep it flat, watch the glare";
+    } else {
+      $("camPrompt").textContent="Line the card up inside the frame";
+      $("camTip").textContent="Fill the frame, keep it flat, watch the glare";
+    }
+    camSizeFrame();
+  }
+  function camShowLive(){
+    $("camStill").classList.add("hidden");
+    $("camVideo").classList.remove("hidden");
+    $("camFrame").classList.remove("hidden");
+    $("camReviewActions").classList.add("hidden");
+    $("camLiveActions").classList.remove("hidden");
+  }
+  function camStopStream(){
+    if(camStream){ try{ camStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} camStream=null; }
+    var v=$("camVideo"); if(v){ try{ v.srcObject=null; }catch(e){} }
+  }
+  function camClose(){
+    camStopStream();
+    if(camStillUrl){ try{ URL.revokeObjectURL(camStillUrl); }catch(e){} camStillUrl=""; }
+    camBlob=null;
+    var d=$("camGuide"); if(d && d.open){ try{ d.close(); }catch(e){} }
+    camTargetInput=null;
+  }
+  function camFallbackToNative(){
+    var input=camTargetInput;
+    camClose();
+    if(input){ camBypassNative=true; try{ input.click(); }catch(e){ camBypassNative=false; } }
+  }
+  function camOpenFor(input){
+    camTargetInput=input;
+    var d=$("camGuide");
+    if(!d || typeof d.showModal!=="function"){ camFallbackToNative(); return; }
+    camSetMode("card");
+    camShowLive();
+    $("camNote").classList.add("hidden");
+    var sh=$("camShutterBtn"); sh.disabled=false; sh.style.opacity="";
+    try{ if(!d.open) d.showModal(); }catch(e){ camFallbackToNative(); return; }
+    camSizeFrame();
+    var video=$("camVideo");
+    navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" }, audio:false }).then(function(stream){
+      if(!d.open){ try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} return; }
+      camStream=stream;
+      try{ video.srcObject=stream; }catch(e){}
+      var p=null; try{ p=video.play(); }catch(e){}
+      if(p && typeof p.catch==="function") p.catch(function(){});
+      camSizeFrame();
+    }).catch(function(){
+      var note=$("camNote");
+      note.textContent="The camera didn't open here — tap “Use picker” to take the photo the regular way.";
+      note.classList.remove("hidden");
+      var sh2=$("camShutterBtn"); sh2.disabled=true; sh2.style.opacity=".35";
+    });
+  }
+  ["scanFileTop","scanFileEmpty","photoInput"].forEach(function(id){
+    var el=$(id); if(!el) return;
+    el.addEventListener("click", function(e){
+      if(camBypassNative){ camBypassNative=false; return; }
+      if(!camGumSupported()) return; // native camera / picker, exactly as before
+      e.preventDefault();
+      camOpenFor(el);
+    });
+  });
+  $("camModeCard").addEventListener("click", function(){ camSetMode("card"); });
+  $("camModeDoc").addEventListener("click", function(){ camSetMode("doc"); });
+  $("camCancelBtn").addEventListener("click", camClose);
+  $("camPickerBtn").addEventListener("click", camFallbackToNative);
+  $("camGuide").addEventListener("close", function(){ camStopStream(); camTargetInput=null; });
+  window.addEventListener("resize", function(){ var d=$("camGuide"); if(d && d.open) camSizeFrame(); });
+  $("camShutterBtn").addEventListener("click", function(){
+    var video=$("camVideo");
+    var vw=video.videoWidth||0, vh=video.videoHeight||0;
+    if(!camStream || !vw || !vh){
+      var note=$("camNote");
+      note.textContent="The camera is still warming up — give it a second and tap again.";
+      note.classList.remove("hidden");
+      return;
+    }
+    $("camNote").classList.add("hidden");
+    var canvas=document.createElement("canvas");
+    canvas.width=vw; canvas.height=vh;
+    var ctx=canvas.getContext("2d");
+    if(!ctx) return;
+    ctx.drawImage(video,0,0,vw,vh);
+    if(typeof canvas.toBlob!=="function"){ camFallbackToNative(); return; }
+    canvas.toBlob(function(blob){
+      if(!blob){ camFallbackToNative(); return; }
+      camBlob=blob;
+      if(camStillUrl){ try{ URL.revokeObjectURL(camStillUrl); }catch(e){} }
+      camStillUrl=URL.createObjectURL(blob);
+      var still=$("camStill");
+      still.src=camStillUrl;
+      still.classList.remove("hidden");
+      video.classList.add("hidden");
+      $("camFrame").classList.add("hidden");
+      $("camLiveActions").classList.add("hidden");
+      $("camReviewActions").classList.remove("hidden");
+      try{ video.pause(); }catch(e){}
+    }, "image/jpeg", 0.92);
+  });
+  $("camRetakeBtn").addEventListener("click", function(){
+    camBlob=null;
+    if(camStillUrl){ try{ URL.revokeObjectURL(camStillUrl); }catch(e){} camStillUrl=""; }
+    $("camStill").removeAttribute("src");
+    camShowLive();
+    var video=$("camVideo");
+    var p=null; try{ p=video.play(); }catch(e){}
+    if(p && typeof p.catch==="function") p.catch(function(){});
+  });
+  $("camUseBtn").addEventListener("click", function(){
+    if(!camBlob) return;
+    var blob=camBlob, file=null;
+    try{ file=new File([blob], "card-photo.jpg", { type:"image/jpeg" }); }catch(e){ file=blob; }
+    camClose();
+    handlePhotoFile(file);
   });
   $("scanAgainBtn").addEventListener("click", function(){ $("photoInput").click(); });
   var rpb=$("removePhotoBtn"); if(rpb) rpb.addEventListener("click", function(){
